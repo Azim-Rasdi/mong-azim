@@ -38,6 +38,8 @@ import java.time.ZoneId
 
 enum class Phase { LISTENING, MEASURING, DONE }
 
+private const val REBROADCAST_MILLIS = 10 * 60 * 1000L
+
 /** The weigh card: what the scale is doing right now. */
 data class Session(
     val listening: Boolean = false,
@@ -166,6 +168,7 @@ class MainViewModel(
     }
 
     private suspend fun onWeighIn(w: WeighIn) {
+        if (isRebroadcast(w)) return
         val people = repo.people().first()
         val person = PersonAssigner.guess(w.weightKg, people)
         if (person == null && people.isNotEmpty()) {
@@ -174,6 +177,18 @@ class MainViewModel(
             return
         }
         save(w, person)
+    }
+
+    /**
+     * The scale keeps broadcasting its last result for a while after the owner steps off, so listening
+     * again (tab switch, app reopened) hears it anew. Same weight and impedance within 10 minutes is that echo.
+     */
+    private suspend fun isRebroadcast(w: WeighIn): Boolean {
+        if (pending?.let { it.weightKg == w.weightKg && it.impedance == w.impedance } == true) return true
+        return repo.readings().first().any {
+            it.weightKg == w.weightKg && it.impedance == w.impedance &&
+                kotlin.math.abs(w.receivedAtMillis - it.timeMillis) < REBROADCAST_MILLIS
+        }
     }
 
     /** Answers "Whose reading is X kg?". */

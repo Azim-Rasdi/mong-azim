@@ -111,4 +111,25 @@ class MainViewModelTest {
         assertEquals(emptyList<Any>(), repo.pendingHc())
         withTimeout(5_000) { while (backups.get() == 0) kotlinx.coroutines.delay(10) }
     }
+
+    /** The scale keeps re-broadcasting its last result; listening again (tab switch, reopen) must not save it twice. */
+    @Test fun relistenDoesNotDuplicate(): Unit = runBlocking {
+        val vm = viewModel()
+        val first = scope.launch { vm.listen() }
+        withTimeout(5_000) { scale.subscriptionCount.first { it > 0 } }
+        scale.emit(stable(90.0))
+        withTimeout(5_000) { repo.readings().first { it.isNotEmpty() } }
+        first.cancel()
+        withTimeout(5_000) { scale.subscriptionCount.first { it == 0 } }
+
+        val reopened = viewModel() // a new screen after the app was closed
+        startListening(reopened)
+        scale.emit(stable(90.0))
+        scale.emit(stable(90.0))
+        kotlinx.coroutines.delay(500)
+        assertEquals(1, repo.readings().first().size)
+
+        scale.emit(stable(89.6, minute = 9)) // a real new weigh-in is still saved
+        withTimeout(5_000) { repo.readings().first { it.size == 2 } }
+    }
 }
