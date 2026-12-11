@@ -6,6 +6,11 @@ on:
     paths: ["timbang/**", ".github/workflows/timbang.yml"]
     tags: ["timbang-v*"]
   workflow_dispatch:
+    inputs:
+      release_tag:
+        description: "Re-run the release for an existing tag, e.g. timbang-v0.1.0 (leave empty for a normal build)"
+        required: false
+        default: ""
 
 jobs:
   build:
@@ -32,7 +37,7 @@ jobs:
 
   # On a timbang-v* tag: build the APK signed with the release key from repo secrets and publish it.
   release:
-    if: startsWith(github.ref, 'refs/tags/timbang-v')
+    if: startsWith(github.ref, 'refs/tags/timbang-v') || (github.event_name == 'workflow_dispatch' && inputs.release_tag != '')
     needs: build
     runs-on: ubuntu-latest
     permissions:
@@ -42,6 +47,8 @@ jobs:
         working-directory: timbang
     steps:
       - uses: actions/checkout@v5
+        with:
+          ref: ${{ inputs.release_tag || github.ref }}
       - uses: actions/setup-java@v5
         with:
           distribution: temurin
@@ -53,24 +60,30 @@ jobs:
           TIMBANG_KEYSTORE_PASSWORD: ${{ secrets.TIMBANG_KEYSTORE_PASSWORD }}
           TIMBANG_KEY_ALIAS: ${{ secrets.TIMBANG_KEY_ALIAS }}
           TIMBANG_KEY_PASSWORD: ${{ secrets.TIMBANG_KEY_PASSWORD }}
+          RELEASE_TAG: ${{ inputs.release_tag || github.ref_name }}
         run: |
           test -n "$TIMBANG_KEYSTORE_B64" || { echo "Release key secrets are missing"; exit 1; }
           export TIMBANG_KEYSTORE_FILE="$RUNNER_TEMP/release.jks"
-          echo "$TIMBANG_KEYSTORE_B64" | base64 -d > "$TIMBANG_KEYSTORE_FILE"
-          version="${GITHUB_REF_NAME#timbang-v}"
+          # Pasted secrets often pick up spaces or line breaks; base64 has none, so drop them.
+          printf '%s' "$TIMBANG_KEYSTORE_B64" | tr -d ' \t\r\n' | base64 -d > "$TIMBANG_KEYSTORE_FILE" \
+            || { echo "TIMBANG_KEYSTORE_B64 isn't valid base64: paste the whole of TIMBANG_KEYSTORE_B64.txt again"; exit 1; }
+          keytool -list -keystore "$TIMBANG_KEYSTORE_FILE" -storepass "$TIMBANG_KEYSTORE_PASSWORD" -alias "$TIMBANG_KEY_ALIAS" >/dev/null \
+            || { echo "Keystore, TIMBANG_KEYSTORE_PASSWORD or TIMBANG_KEY_ALIAS doesn't match: check the secrets against secrets.txt"; exit 1; }
+          version="${RELEASE_TAG#timbang-v}"
           ./gradlew :app:assembleRelease -PversionName="$version" -PversionCode="$GITHUB_RUN_NUMBER"
           cp app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/timbang-$version.apk"
           rm -f "$TIMBANG_KEYSTORE_FILE"
       - name: Publish release
         env:
           GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ inputs.release_tag || github.ref_name }}
         run: |
-          version="${GITHUB_REF_NAME#timbang-v}"
+          version="${RELEASE_TAG#timbang-v}"
           apk="$RUNNER_TEMP/timbang-$version.apk"
           # The release may already exist (created on github.com, which also creates the tag): just attach the APK.
-          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
-            gh release upload "$GITHUB_REF_NAME" "$apk" --clobber
+          if gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
+            gh release upload "$RELEASE_TAG" "$apk" --clobber
           else
-            gh release create "$GITHUB_REF_NAME" "$apk" --title "Timbang $version" \
+            gh release create "$RELEASE_TAG" "$apk" --title "Timbang $version" \
               --notes "Install: download timbang-$version.apk on the phone and open it. See timbang/README.md."
           fi
