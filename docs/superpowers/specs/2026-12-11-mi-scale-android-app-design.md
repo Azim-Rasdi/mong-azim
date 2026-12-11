@@ -145,7 +145,7 @@ Health Connect records.
 3. **Settings**: scale (scan & pick), people, goal, backup folder + restore,
    Health Connect permission.
 
-First run: Bluetooth/location permission → "Step on the scale" to pick it →
+First run: Bluetooth/location permission → "Step on the scale": the first scale seen is registered by its MAC address (no Bluetooth pairing; a choice only if two are seen) →
 add "Me" → grant Health Connect write permission.
 
 ### 8. Dashboard (per person; the owner's by default)
