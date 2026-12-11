@@ -33,3 +33,17 @@ data class Person(
 ) {
     fun ageOn(date: LocalDate): Int? = birthDate?.let { Period.between(it, date).years }
 }
+
+enum class HcStatus { PENDING, WRITTEN, NOT_SENT, FAILED }
+
+/** One stored weigh-in. [zoneOffsetSeconds] is the phone's offset when it was taken. */
+data class Reading(
+    val id: String,
+    val timeMillis: Long,
+    val zoneOffsetSeconds: Int,
+    val personId: String?,
+    val weightKg: Double,
+    val impedance: Int?,
+    val composition: Composition,
+    val hcStatus: HcStatus,
+)
