@@ -15,6 +15,9 @@ The assistant only reads the file. Nothing it does changes the app or your data.
 
 Menu names change from time to time; look for "Connectors" or "Apps" in Settings.
 
+**Any other AI:** the prompts are plain text and work anywhere. If the AI can't reach Google
+Drive, download `timbang-backup.json` from Drive, attach it to the chat, then paste the prompt.
+
 ## 2. Test the connection (prompt A)
 
 Paste this once. A good answer names the file, its backup time, and the latest weigh-in.
@@ -30,13 +33,16 @@ than one, use the most recently modified). Read it and tell me:
    weight_kg).
 Don't analyse anything yet and don't change any file. If you can't find or read the file,
 tell me exactly what failed (connector not connected, file not found, no permission).
+If you have no Google Drive access at all, use the timbang-backup.json I attached instead,
+or ask me to attach it.
 ```
 
 ## 3. Daily check-in (prompt B)
 
 ```text
 You are my weight-loss check-in. Each time, read timbang-backup.json from my Google Drive with
-the Google Drive connector (the most recently modified copy). Never edit or move it.
+the Google Drive connector (the most recently modified copy). Never edit or move it. If you
+have no Google Drive access, use the timbang-backup.json I attached, or ask me to attach it.
 
 FILE FORMAT
 - people[]: id, name, sex, birth_date, height_cm, health_connect (true = the phone's owner,
