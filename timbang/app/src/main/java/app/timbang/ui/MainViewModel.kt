@@ -1,0 +1,237 @@
+package app.timbang.ui
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import app.timbang.core.DashboardStats
+import app.timbang.core.DayPoint
+import app.timbang.core.GoalStatus
+import app.timbang.core.Headline
+import app.timbang.core.HcStatus
+import app.timbang.core.MiScalePacket
+import app.timbang.core.MonthRow
+import app.timbang.core.Person
+import app.timbang.core.PersonAssigner
+import app.timbang.core.Reading
+import app.timbang.core.WeighIn
+import app.timbang.core.WeighInAssembler
+import app.timbang.data.Repository
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
+
+enum class Phase { LISTENING, MEASURING, DONE }
+
+/** The weigh card: what the scale is doing right now. */
+data class Session(
+    val listening: Boolean = false,
+    val live: Double? = null,
+    val phase: Phase = Phase.LISTENING,
+    val last: Reading? = null,
+    val needsPerson: Boolean = false,
+    val pendingKg: Double? = null,
+    val error: String? = null,
+)
+
+/** Everything the dashboard shows for the selected person. */
+data class Dashboard(
+    val person: Person? = null,
+    val headline: Headline = Headline(null, null, null),
+    val goal: GoalStatus? = null,
+    val points: List<DayPoint> = emptyList(),
+    val monthly: List<MonthRow> = emptyList(),
+    val latest: Reading? = null,
+    val firstWithComposition: Reading? = null,
+)
+
+data class UiState(
+    val session: Session = Session(),
+    val people: List<Person> = emptyList(),
+    val readings: List<Reading> = emptyList(),
+    val selectedPersonId: String? = null,
+    val dashboard: Dashboard = Dashboard(),
+    val scaleAddress: String? = null,
+    val lastBackupMillis: Long? = null,
+    val lastBackupError: String? = null,
+    val backupFolder: String? = null,
+)
+
+class MainViewModel(
+    private val repo: Repository,
+    private val packets: (address: String) -> kotlinx.coroutines.flow.Flow<MiScalePacket>,
+    private val syncHealthConnect: suspend () -> Unit,
+    private val backupNow: () -> Unit,
+    private val deleteFromHealthConnect: suspend (readingId: String) -> Unit = {},
+    private val clock: () -> Long = System::currentTimeMillis,
+    private val zone: ZoneId = ZoneId.systemDefault(),
+    private val work: CoroutineDispatcher = Dispatchers.Default,
+) : ViewModel() {
+
+    private val _session = MutableStateFlow(Session())
+    val session: StateFlow<Session> = _session.asStateFlow()
+
+    private val selected = MutableStateFlow<String?>(null)
+    private var pending: WeighIn? = null
+    private val saving = Mutex()
+
+    val state: StateFlow<UiState> by lazy {
+        val settings = repo.settings
+        val backup = combine(settings.lastBackupMillis, settings.lastBackupError, settings.backupTreeUri, settings.scaleAddress) { at, err, tree, scale ->
+            listOf<Any?>(at, err, tree, scale)
+        }
+        combine(_session, repo.people(), repo.readings(), selected, backup) { s, people, readings, sel, b ->
+            val personId = sel ?: people.firstOrNull { it.sendsToHealthConnect }?.id ?: people.firstOrNull()?.id
+            UiState(
+                session = s, people = people, readings = readings, selectedPersonId = personId,
+                dashboard = dashboardFor(people.firstOrNull { it.id == personId }, readings),
+                lastBackupMillis = b[0] as Long?, lastBackupError = b[1] as String?,
+                backupFolder = b[2] as String?, scaleAddress = b[3] as String?,
+            )
+        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), UiState())
+    }
+
+    fun today(): LocalDate = Instant.ofEpochMilli(clock()).atZone(zone).toLocalDate()
+
+    private fun dashboardFor(person: Person?, all: List<Reading>): Dashboard {
+        if (person == null) return Dashboard()
+        val mine = all.filter { it.personId == person.id }
+        val points = DashboardStats.morning(mine)
+        val today = today()
+        return Dashboard(
+            person = person,
+            headline = DashboardStats.headline(points, today),
+            goal = person.goal?.let { DashboardStats.goal(it, points, today) },
+            points = points,
+            monthly = DashboardStats.monthly(points, person.goal, today),
+            latest = mine.maxByOrNull { it.timeMillis },
+            firstWithComposition = mine.filter { r ->
+                val start = person.goal?.startDate
+                start == null || Instant.ofEpochMilli(r.timeMillis).atZone(zone).toLocalDate() >= start
+            }.minByOrNull { it.timeMillis }?.takeIf { it.composition.bodyFatPct != null },
+        )
+    }
+
+    /**
+     * Listens to the registered scale until cancelled; call it while the dashboard is on screen.
+     * Stable weigh-ins are assigned, saved, sent to Health Connect (owner only) and backed up.
+     */
+    suspend fun listen() {
+        val address = repo.settings.scaleAddress.first() ?: return
+        val assembler = WeighInAssembler()
+        _session.update { it.copy(listening = true, error = null) }
+        try {
+            coroutineScope {
+                launch {
+                    while (isActive) {
+                        delay(1_000)
+                        assembler.onTick(clock())?.let { onWeighIn(it) }
+                    }
+                }
+                packets(address).collect { p ->
+                    val done = assembler.onPacket(p, clock())
+                    if (!p.removed) {
+                        _session.update { s ->
+                            val measuring = s.phase != Phase.DONE || s.last?.weightKg != p.weightKg
+                            s.copy(live = assembler.live, phase = if (measuring && done == null) Phase.MEASURING else s.phase)
+                        }
+                    }
+                    done?.let { onWeighIn(it) }
+                }
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            _session.update { it.copy(error = e.message ?: "Bluetooth stopped") }
+        } finally {
+            _session.update { it.copy(listening = false) }
+        }
+    }
+
+    private suspend fun onWeighIn(w: WeighIn) {
+        val people = repo.people().first()
+        val person = PersonAssigner.guess(w.weightKg, people)
+        if (person == null && people.isNotEmpty()) {
+            pending = w
+            _session.update { it.copy(needsPerson = true, pendingKg = w.weightKg, live = w.weightKg) }
+            return
+        }
+        save(w, person)
+    }
+
+    /** Answers "Whose reading is X kg?". */
+    fun choosePerson(personId: String?) {
+        val w = pending ?: return
+        viewModelScope.launch(work) {
+            val person = personId?.let { id -> repo.people().first().firstOrNull { it.id == id } }
+            save(w, person)
+        }
+    }
+
+    private suspend fun save(w: WeighIn, person: Person?) = saving.withLock {
+        pending = null
+        val r = repo.saveWeighIn(w, person)
+        _session.update { it.copy(needsPerson = false, pendingKg = null, last = r, live = w.weightKg, phase = Phase.DONE) }
+        afterChange()
+    }
+
+    /** "Not you? Change", from the weigh card or History. */
+    fun changePerson(readingId: String, personId: String?) {
+        viewModelScope.launch(work) {
+            val before = repo.readings().first().firstOrNull { it.id == readingId } ?: return@launch
+            if (before.hcStatus == HcStatus.WRITTEN) runCatching { deleteFromHealthConnect(readingId) }
+            repo.assign(readingId, personId)
+            val after = repo.readings().first().firstOrNull { it.id == readingId }
+            _session.update { s -> if (s.last?.id == readingId) s.copy(last = after) else s }
+            afterChange()
+        }
+    }
+
+    fun deleteReading(readingId: String) {
+        viewModelScope.launch(work) {
+            runCatching { deleteFromHealthConnect(readingId) }
+            repo.delete(readingId)
+            _session.update { s -> if (s.last?.id == readingId) s.copy(last = null, phase = Phase.LISTENING) else s }
+            backupNow()
+        }
+    }
+
+    fun selectPerson(personId: String) { selected.value = personId }
+
+    fun savePerson(p: Person) {
+        viewModelScope.launch(work) { repo.upsertPerson(p); backupNow() }
+    }
+
+    fun setScaleAddress(address: String?) {
+        viewModelScope.launch(work) { repo.settings.setScaleAddress(address) }
+    }
+
+    fun setBackupFolder(treeUri: String) {
+        viewModelScope.launch(work) { repo.settings.setBackupTreeUri(treeUri); backupNow() }
+    }
+
+    /** Retries Health Connect writes left from before (app reopened, permission just granted). */
+    fun syncNow() {
+        viewModelScope.launch(work) { runCatching { syncHealthConnect() } }
+    }
+
+    private suspend fun afterChange() {
+        runCatching { syncHealthConnect() }
+        backupNow()
+    }
+}
