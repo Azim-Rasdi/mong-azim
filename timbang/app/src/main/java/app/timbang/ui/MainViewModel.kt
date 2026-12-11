@@ -61,6 +61,7 @@ data class Dashboard(
 )
 
 data class UiState(
+    val loaded: Boolean = false,
     val session: Session = Session(),
     val people: List<Person> = emptyList(),
     val readings: List<Reading> = emptyList(),
@@ -98,6 +99,7 @@ class MainViewModel(
         combine(_session, repo.people(), repo.readings(), selected, backup) { s, people, readings, sel, b ->
             val personId = sel ?: people.firstOrNull { it.sendsToHealthConnect }?.id ?: people.firstOrNull()?.id
             UiState(
+                loaded = true,
                 session = s, people = people, readings = readings, selectedPersonId = personId,
                 dashboard = dashboardFor(people.firstOrNull { it.id == personId }, readings),
                 lastBackupMillis = b[0] as Long?, lastBackupError = b[1] as String?,
