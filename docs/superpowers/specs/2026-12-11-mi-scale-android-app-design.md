@@ -174,21 +174,22 @@ in the backup; Health Connect has no visceral-fat type.
   (Storage Access Framework, persisted permission). Google Drive appears there
   as a location, so the file goes straight into a Drive folder.
 - Once a day (WorkManager periodic job, runs without the app open) and after
-  every new reading, the app writes **`timbang-backup.csv`**, replacing the
-  previous file. No dated copies.
-- CSV, UTF-8, one row per reading, all people:
-  `time_local, time_utc, person, weight_kg, impedance_ohm, bmi, body_fat_pct,
-  lean_mass_kg, bone_mass_kg, body_water_pct, visceral_fat, bmr_kcal,
-  health_connect`. A second file **`timbang-settings.json`** (people, ranges,
-  goals, scale address) is overwritten the same way. Both stay on the owner's
-  Drive, never in the repo.
-- **Restore** in Settings reads both files back (new phone / reinstall); rows
-  already present are skipped.
+  every new reading, the app writes **one file, `timbang-backup.json`**,
+  replacing the previous one. No dated copies.
+- JSON, UTF-8: `{app, backup_time, scale:{address}, people:[{name, sex,
+  birth_date, height_cm, weight_range_kg, health_connect, goal:{start_date,
+  start_kg, goal_kg, goal_date}}], readings:[{time (local, with offset),
+  person, weight_kg, impedance_ohm, bmi, body_fat_pct, lean_mass_kg,
+  bone_mass_kg, body_water_pct, visceral_fat, bmr_kcal, health_connect}]}`.
+  Readings oldest first. The file stays on the owner's Drive, never in the
+  repo.
+- **Restore** in Settings reads the file back (new phone / reinstall);
+  readings already present are skipped.
 - Android Auto Backup (Google account) is also enabled for the app's database
   as a second safety net.
 - Settings shows "Last backup: <time> ✅" or ⚠️ with the reason (folder
   permission lost, Drive offline).
-- Claude reads `timbang-backup.csv` from Drive to update the fitness tracker
+- Claude reads `timbang-backup.json` from Drive to update the fitness tracker
   sheet, as it does today with openScale's backup.
 
 ## Build & delivery
@@ -223,8 +224,8 @@ weigh-in lands twice. openScale can stay installed.
 - Body water written as mass (Health Connect has no body-water-% type).
 - Name "Timbang", min Android 9.
 - First reading of the day is the "morning" reading for trends.
-- Backup as CSV + settings JSON (instead of a database zip), also written after
-  each new reading, not only daily.
+- Backup is one JSON file with settings and readings (owner asked for a
+  single file), also written after each new reading, not only daily.
 
 ## Left to the builder
 
