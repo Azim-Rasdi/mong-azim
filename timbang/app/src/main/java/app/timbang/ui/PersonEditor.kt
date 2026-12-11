@@ -24,6 +24,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import app.timbang.core.AUTO_RANGE_KG
 import app.timbang.core.Goal
 import app.timbang.core.Person
 import app.timbang.core.Sex
@@ -52,7 +53,9 @@ fun PersonEditor(initial: Person?, onSave: (Person) -> Unit, onDismiss: () -> Un
         if (a != null && b != null && c != null && d != null && d.isAfter(a)) Goal(a, b, c, d) else null
     } else null
     val lo = num(minKg); val hi = num(maxKg)
-    val valid = name.isNotBlank() && lo != null && hi != null && lo <= hi &&
+    val rangeBlank = minKg.isBlank() && maxKg.isBlank()
+    val rangeOk = rangeBlank || (lo != null && hi != null && lo <= hi)
+    val valid = name.isNotBlank() && rangeOk &&
         (height.isBlank() || num(height) != null) && (!goalOn || goal != null)
 
     AlertDialog(
@@ -71,7 +74,7 @@ fun PersonEditor(initial: Person?, onSave: (Person) -> Unit, onDismiss: () -> Un
                     clearable = true, initialShown = LocalDate.now().minusYears(30),
                 )
                 Field("Height (cm)", height, KeyboardType.Decimal) { height = it }
-                Small("Readings in this range are guessed to be this person's:")
+                Small("Readings in this range are guessed to be this person's. Leave blank to set it to ${kg(AUTO_RANGE_KG, 0)} kg either side of their first weigh-in:")
                 Row {
                     Field("From kg", minKg, KeyboardType.Decimal, Modifier.weight(1f)) { minKg = it }
                     Spacer(Modifier.width(8.dp))
@@ -92,7 +95,7 @@ fun PersonEditor(initial: Person?, onSave: (Person) -> Unit, onDismiss: () -> Un
                     Field("Goal kg", gKg, KeyboardType.Decimal) { gKg = it }
                     DateField("Goal date", gDate, { gDate = it }, allowed = { s -> gStart.let { s.isAfter(it) } })
                 }
-                if (!valid) Small("Fill in a name and a weight range (from ≤ to); a goal needs both weights and a goal date after the start.")
+                if (!valid) Small("Fill in a name; a weight range needs both numbers (from ≤ to) or neither; a goal needs both weights and a goal date after the start.")
             }
         },
         confirmButton = {
@@ -100,7 +103,7 @@ fun PersonEditor(initial: Person?, onSave: (Person) -> Unit, onDismiss: () -> Un
                 onSave(
                     Person(
                         id = initial?.id ?: UUID.randomUUID().toString(), name = name.trim(), sex = sex,
-                        birthDate = birth, heightCm = num(height), minKg = lo!!, maxKg = hi!!,
+                        birthDate = birth, heightCm = num(height), minKg = if (rangeBlank) null else lo, maxKg = if (rangeBlank) null else hi,
                         sendsToHealthConnect = hc, goal = goal,
                     ),
                 )

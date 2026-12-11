@@ -6,6 +6,7 @@ import app.timbang.core.HcStatus
 import app.timbang.core.Person
 import app.timbang.core.Reading
 import app.timbang.core.WeighIn
+import app.timbang.core.withRangeFrom
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
@@ -33,7 +34,15 @@ class Repository(
             BodyComposition.compute(w.weightKg, null, null, null, null), HcStatus.NOT_SENT)
         val r = forPerson(base, person)
         dao.upsertReading(ReadingEntity.from(r))
+        person?.let { setRangeIfMissing(it.id, w.weightKg) }
         return r
+    }
+
+    /** Someone added without a weight range gets one from the first weigh-in that is theirs. */
+    private suspend fun setRangeIfMissing(personId: String, weightKg: Double) {
+        val p = dao.person(personId)?.toPerson() ?: return
+        val ranged = p.withRangeFrom(weightKg)
+        if (ranged != p) dao.upsertPerson(PersonEntity.from(ranged))
     }
 
     /** Moves a reading to another person (or nobody), recomputing what depends on who it is. */
@@ -41,6 +50,7 @@ class Repository(
         val r = dao.reading(readingId)?.toReading() ?: return
         val person = personId?.let { dao.person(it)?.toPerson() }
         dao.upsertReading(ReadingEntity.from(forPerson(r, person)))
+        person?.let { setRangeIfMissing(it.id, r.weightKg) }
     }
 
     suspend fun delete(readingId: String) = dao.deleteReading(readingId)

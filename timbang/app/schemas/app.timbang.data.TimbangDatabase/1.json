@@ -2,11 +2,11 @@
   "formatVersion": 1,
   "database": {
     "version": 1,
-    "identityHash": "e34559617d794622c954ccedc466dc30",
+    "identityHash": "71eea21dad21586e9f8d4e4eb476aef0",
     "entities": [
       {
         "tableName": "readings",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` TEXT NOT NULL, `timeMillis` INTEGER NOT NULL, `zoneOffsetSeconds` INTEGER NOT NULL, `personId` TEXT, `weightKg` REAL NOT NULL, `impedance` INTEGER, `bmi` REAL, `bodyFatPct` REAL, `leanMassKg` REAL, `boneMassKg` REAL, `bodyWaterPct` REAL, `visceralFat` REAL, `bmrKcal` REAL, `musclePct` REAL, `hcStatus` TEXT NOT NULL, PRIMARY KEY(`id`))",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` TEXT NOT NULL, `timeMillis` INTEGER NOT NULL, `zoneOffsetSeconds` INTEGER NOT NULL, `personId` TEXT, `weightKg` REAL NOT NULL, `impedance` INTEGER, `bmi` REAL, `bodyFatPct` REAL, `leanMassKg` REAL, `boneMassKg` REAL, `bodyWaterPct` REAL, `visceralFat` REAL, `bmrKcal` REAL, `hcStatus` TEXT NOT NULL, PRIMARY KEY(`id`))",
         "fields": [
           {
             "fieldPath": "id",
@@ -83,12 +83,6 @@
           {
             "fieldPath": "bmrKcal",
             "columnName": "bmrKcal",
-            "affinity": "REAL",
-            "notNull": false
-          },
-          {
-            "fieldPath": "musclePct",
-            "columnName": "musclePct",
             "affinity": "REAL",
             "notNull": false
           },
@@ -198,7 +192,7 @@
     "views": [],
     "setupQueries": [
       "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
-      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, 'e34559617d794622c954ccedc466dc30')"
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '71eea21dad21586e9f8d4e4eb476aef0')"
     ]
   }
 }

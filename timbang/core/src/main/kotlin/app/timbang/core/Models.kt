@@ -22,15 +22,18 @@ data class Composition(
 /** A weight goal: from [startKg] on [startDate] to [goalKg] by [goalDate]. */
 data class Goal(val startDate: LocalDate, val startKg: Double, val goalKg: Double, val goalDate: LocalDate)
 
-/** Someone who uses the scale. Readings in [minKg]..[maxKg] are guessed to be theirs. */
+/**
+ * Someone who uses the scale. Readings in [minKg]..[maxKg] are guessed to be theirs.
+ * No range yet means it is set from their first weigh-in (see [withRangeFrom]).
+ */
 data class Person(
     val id: String,
     val name: String,
     val sex: Sex?,
     val birthDate: LocalDate?,
     val heightCm: Double?,
-    val minKg: Double,
-    val maxKg: Double,
+    val minKg: Double?,
+    val maxKg: Double?,
     val sendsToHealthConnect: Boolean,
     val goal: Goal?,
 ) {

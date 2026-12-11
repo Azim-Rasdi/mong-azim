@@ -52,15 +52,15 @@ object BackupCodec {
     )
 
     private fun Person.toDto() = PersonDto(
-        id, name, sex?.name?.lowercase(), birthDate?.toString(), heightCm, listOf(minKg, maxKg), sendsToHealthConnect,
+        id, name, sex?.name?.lowercase(), birthDate?.toString(), heightCm, listOfNotNull(minKg, maxKg).takeIf { it.size == 2 } ?: emptyList(), sendsToHealthConnect,
         goal?.let { GoalDto(it.startDate.toString(), it.startKg, it.goalKg, it.goalDate.toString()) },
     )
 
     private fun PersonDto.toPerson(): Person {
-        require(weightRangeKg.size == 2) { "weight_range_kg needs two numbers" }
+        require(weightRangeKg.size == 2 || weightRangeKg.isEmpty()) { "weight_range_kg needs two numbers, or none" }
         return Person(
             id, name, sex?.let { Sex.valueOf(it.uppercase()) }, birthDate?.let(LocalDate::parse), heightCm,
-            weightRangeKg[0], weightRangeKg[1], healthConnect,
+            weightRangeKg.getOrNull(0), weightRangeKg.getOrNull(1), healthConnect,
             goal?.let { Goal(LocalDate.parse(it.startDate), it.startKg, it.goalKg, LocalDate.parse(it.goalDate)) },
         )
     }
@@ -105,7 +105,7 @@ private data class PersonDto(
     val sex: String? = null,
     @SerialName("birth_date") val birthDate: String? = null,
     @SerialName("height_cm") val heightCm: Double? = null,
-    @SerialName("weight_range_kg") val weightRangeKg: List<Double>,
+    @SerialName("weight_range_kg") val weightRangeKg: List<Double> = emptyList(),
     @SerialName("health_connect") val healthConnect: Boolean = false,
     val goal: GoalDto? = null,
 )

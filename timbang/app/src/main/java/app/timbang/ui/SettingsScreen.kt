@@ -90,7 +90,7 @@ fun SettingsScreen(state: UiState, vm: MainViewModel) {
                     Column(Modifier.weight(1f)) {
                         Text(p.name, fontWeight = FontWeight.SemiBold)
                         Small(
-                            "${kg(p.minKg, 0)}–${kg(p.maxKg, 0)} kg" +
+                            (if (p.minKg != null && p.maxKg != null) "${kg(p.minKg, 0)}–${kg(p.maxKg, 0)} kg" else "range from first weigh-in") +
                                 (if (p.sendsToHealthConnect) " · Health Connect" else " · kept on phone") +
                                 (p.goal?.let { " · goal ${kg(it.goalKg, 0)} kg by ${date(it.goalDate)}" } ?: ""),
                         )

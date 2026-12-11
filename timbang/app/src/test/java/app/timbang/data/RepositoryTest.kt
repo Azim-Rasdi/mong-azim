@@ -60,6 +60,28 @@ class RepositoryTest {
         assertEquals(listOf(r), repo.pendingHc())
     }
 
+    @Test fun firstWeighInSetsAMissingRange() = runBlocking {
+        val newcomer = kid.copy(minKg = null, maxKg = null)
+        repo.upsertPerson(newcomer)
+        repo.saveWeighIn(weighIn.copy(weightKg = 33.0), newcomer)
+        val saved = repo.people().first().single()
+        assertEquals(18.0, saved.minKg!!, 1e-9)
+        assertEquals(48.0, saved.maxKg!!, 1e-9)
+        // Later weigh-ins don't move it.
+        repo.saveWeighIn(weighIn.copy(weightKg = 40.0, scaleTime = weighIn.scaleTime.plusDays(1)), saved)
+        assertEquals(saved, repo.people().first().single())
+    }
+
+    @Test fun assigningSetsAMissingRange() = runBlocking {
+        val newcomer = me.copy(minKg = null, maxKg = null)
+        repo.upsertPerson(newcomer)
+        val r = repo.saveWeighIn(weighIn, null)
+        repo.assign(r.id, "me")
+        val saved = repo.people().first().single()
+        assertEquals(75.0, saved.minKg!!, 1e-9)
+        assertEquals(105.0, saved.maxKg!!, 1e-9)
+    }
+
     @Test fun saveForFamilyIsNotSent() = runBlocking {
         repo.upsertPerson(kid)
         val r = repo.saveWeighIn(weighIn.copy(weightKg = 33.0), kid)

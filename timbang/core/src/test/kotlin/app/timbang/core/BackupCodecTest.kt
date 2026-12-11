@@ -35,6 +35,13 @@ class BackupCodecTest {
         assertEquals(backup.copy(readings = listOf(r1, r2)), decoded)
     }
 
+    @Test fun rangeNotSetYetRoundTrips() {
+        val b = backup.copy(people = listOf(child.copy(minKg = null, maxKg = null)), readings = emptyList())
+        val text = BackupCodec.encode(b)
+        assertTrue(text.contains("\"weight_range_kg\": []") || text.contains("\"weight_range_kg\":[]"), text)
+        assertEquals(b, BackupCodec.decode(text).getOrThrow())
+    }
+
     @Test fun fieldNamesMatchSpec() {
         val json = BackupCodec.encode(backup)
         for (name in listOf("\"app\"", "\"backup_time\"", "\"scale\"", "\"address\"", "\"birth_date\"", "\"height_cm\"",
