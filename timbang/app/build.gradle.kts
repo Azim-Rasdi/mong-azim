@@ -5,6 +5,13 @@ plugins {
     alias(libs.plugins.ksp)
 }
 
+val robolectricRuntime: Configuration by configurations.creating
+val robolectricDir = layout.buildDirectory.dir("robolectric")
+val robolectricJars = tasks.register<Copy>("robolectricJars") {
+    from(robolectricRuntime)
+    into(robolectricDir)
+}
+
 android {
     namespace = "app.timbang"
     compileSdk = 36
@@ -42,7 +49,15 @@ android {
     }
     kotlinOptions { jvmTarget = "17" }
     buildFeatures { compose = true }
-    testOptions { unitTests.isIncludeAndroidResources = true }
+    testOptions {
+        unitTests.isIncludeAndroidResources = true
+        // Robolectric's own downloader is rate-limited by Maven Central; Gradle fetches its runtime instead.
+        unitTests.all {
+            it.dependsOn(robolectricJars)
+            it.systemProperty("robolectric.offline", "true")
+            it.systemProperty("robolectric.dependency.dir", robolectricDir.get().asFile.absolutePath)
+        }
+    }
 }
 
 ksp { arg("room.schemaLocation", "$projectDir/schemas") }
@@ -70,4 +85,6 @@ dependencies {
     testImplementation(libs.androidx.test.core)
     testImplementation(libs.kotlinx.coroutines.test)
     testImplementation(libs.work.testing)
+    // Matches the SDK the tests run on (@Config(sdk = [35])) for Robolectric 4.14.
+    robolectricRuntime("org.robolectric:android-all-instrumented:15-robolectric-12650502-i7")
 }
