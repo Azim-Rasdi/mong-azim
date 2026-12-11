@@ -1,5 +1,8 @@
 package app.timbang.core
 
+import java.time.LocalDate
+import java.time.Period
+
 enum class Sex { MALE, FEMALE }
 
 /** Body composition derived from one weigh-in. A field is null when it can't be computed. */
@@ -12,3 +15,21 @@ data class Composition(
     val visceralFat: Double?,
     val bmrKcal: Double?,
 )
+
+/** A weight goal: from [startKg] on [startDate] to [goalKg] by [goalDate]. */
+data class Goal(val startDate: LocalDate, val startKg: Double, val goalKg: Double, val goalDate: LocalDate)
+
+/** Someone who uses the scale. Readings in [minKg]..[maxKg] are guessed to be theirs. */
+data class Person(
+    val id: String,
+    val name: String,
+    val sex: Sex?,
+    val birthDate: LocalDate?,
+    val heightCm: Double?,
+    val minKg: Double,
+    val maxKg: Double,
+    val sendsToHealthConnect: Boolean,
+    val goal: Goal?,
+) {
+    fun ageOn(date: LocalDate): Int? = birthDate?.let { Period.between(it, date).years }
+}
