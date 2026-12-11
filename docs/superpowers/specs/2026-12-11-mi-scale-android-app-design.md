@@ -160,6 +160,7 @@ reading of the day** (morning).
 | Goal | kg to goal; kg/week needed to reach it by the goal date; on track ✅ / behind ⚠️ |
 | Chart | morning weight dots, 7-day average line, straight goal path from start (date, kg) to goal (date, kg); range 1M / 3M / All |
 | Body | body fat %, visceral fat, lean mass and its change since the goal start date ("should hold steady while weight drops") |
+| Monthly | one row per calendar month, newest first: average morning weight; change = month-end 7-day average vs. previous month-end 7-day average; target = goal-path value at month end, ✅ if month-end 7-day average ≤ target else ⚠️; average body fat %; average lean mass; days weighed / days in month. Current month shows "so far". Tap a row → chart for that month |
 
 Goal settings per person: start date + start kg, goal kg, goal date
 (no defaults in code; entered on the phone). People without a goal see the
@@ -213,6 +214,7 @@ weigh-in lands twice. openScale can stay installed.
 - Keep a local copy; write to Health Connect.
 - Family uses the scale.
 - Dashboard in the app, matching the existing fitness dashboard's measures.
+- Monthly tracking in the dashboard.
 - Daily backup in overwrite mode; the backup file (not Health Connect) is how
   readings reach the tracker sheet via Claude.
 
@@ -224,6 +226,7 @@ weigh-in lands twice. openScale can stay installed.
 - Body water written as mass (Health Connect has no body-water-% type).
 - Name "Timbang", min Android 9.
 - First reading of the day is the "morning" reading for trends.
+- Monthly figures are computed from readings, not stored (backup unchanged).
 - Backup is one JSON file with settings and readings (owner asked for a
   single file), also written after each new reading, not only daily.
 
