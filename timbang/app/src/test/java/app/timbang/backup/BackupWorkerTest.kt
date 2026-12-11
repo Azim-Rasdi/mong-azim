@@ -38,7 +38,7 @@ class BackupWorkerTest {
     private lateinit var repo: Repository
     private lateinit var tmp: File
     private lateinit var folder: File
-    private val me = Person("me", "Owner", Sex.MALE, LocalDate.of(1990, 1, 1), 175.0, 70.0, 110.0, true, null)
+    private val me = Person("me", "Owner", Sex.MALE, LocalDate.of(1990, 1, 1), 175.0, true, null)
 
     @Before fun setUp() {
         val ctx = ApplicationProvider.getApplicationContext<Context>()

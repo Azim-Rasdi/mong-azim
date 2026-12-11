@@ -9,10 +9,10 @@ import java.time.OffsetDateTime
 /** Invented people and readings only. */
 class BackupCodecTest {
     private val owner = Person(
-        "p1", "Owner", Sex.MALE, LocalDate.of(1990, 3, 4), 172.0, 70.0, 110.0, sendsToHealthConnect = true,
+        "p1", "Owner", Sex.MALE, LocalDate.of(1990, 3, 4), 172.0, sendsToHealthConnect = true,
         goal = Goal(LocalDate.of(2026, 12, 7), 100.0, 85.0, LocalDate.of(2027, 6, 1)),
     )
-    private val child = Person("p2", "Child", null, null, null, 20.0, 45.0, sendsToHealthConnect = false, goal = null)
+    private val child = Person("p2", "Child", null, null, null, sendsToHealthConnect = false, goal = null)
 
     private fun reading(id: String, time: String, person: String?, kg: Double, full: Boolean = true): Reading {
         val t = OffsetDateTime.parse(time)
@@ -35,17 +35,16 @@ class BackupCodecTest {
         assertEquals(backup.copy(readings = listOf(r1, r2)), decoded)
     }
 
-    @Test fun rangeNotSetYetRoundTrips() {
-        val b = backup.copy(people = listOf(child.copy(minKg = null, maxKg = null)), readings = emptyList())
-        val text = BackupCodec.encode(b)
-        assertTrue(text.contains("\"weight_range_kg\": []") || text.contains("\"weight_range_kg\":[]"), text)
-        assertEquals(b, BackupCodec.decode(text).getOrThrow())
+    @Test fun olderBackupWithWeightRangeStillReads() {
+        val old = BackupCodec.encode(backup).replace("\"height_cm\": 172.0,", "\"height_cm\": 172.0,\n      \"weight_range_kg\": [70.0, 110.0],")
+        assertTrue(old.contains("weight_range_kg"), old)
+        assertEquals(owner, BackupCodec.decode(old).getOrThrow().people.first { it.id == "p1" })
     }
 
     @Test fun fieldNamesMatchSpec() {
         val json = BackupCodec.encode(backup)
         for (name in listOf("\"app\"", "\"backup_time\"", "\"scale\"", "\"address\"", "\"birth_date\"", "\"height_cm\"",
-            "\"weight_range_kg\"", "\"health_connect\"", "\"start_kg\"", "\"goal_date\"", "\"weight_kg\"",
+            "\"health_connect\"", "\"start_kg\"", "\"goal_date\"", "\"weight_kg\"",
             "\"impedance_ohm\"", "\"body_fat_pct\"", "\"lean_mass_kg\"", "\"bone_mass_kg\"", "\"body_water_pct\"",
             "\"visceral_fat\"", "\"bmr_kcal\"", "\"muscle_pct\"")) {
             assertTrue(json.contains(name), "missing $name")

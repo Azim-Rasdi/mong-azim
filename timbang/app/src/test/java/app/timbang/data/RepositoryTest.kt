@@ -35,8 +35,8 @@ class RepositoryTest {
     private lateinit var repo: Repository
     private lateinit var dir: File
 
-    private val me = Person("me", "Owner", Sex.MALE, LocalDate.of(1990, 1, 1), 175.0, 70.0, 110.0, true, null)
-    private val kid = Person("kid", "Child", Sex.FEMALE, LocalDate.of(2015, 1, 1), 140.0, 25.0, 45.0, false, null)
+    private val me = Person("me", "Owner", Sex.MALE, LocalDate.of(1990, 1, 1), 175.0, true, null)
+    private val kid = Person("kid", "Child", Sex.FEMALE, LocalDate.of(2015, 1, 1), 140.0, false, null)
     private val weighIn = WeighIn(90.0, 500, LocalDateTime.of(2027, 2, 15, 7, 1), now)
 
     @Before fun setUp() {
@@ -58,28 +58,6 @@ class RepositoryTest {
         assertEquals(8 * 3600, r.zoneOffsetSeconds)
         assertEquals(listOf(r), repo.readings().first())
         assertEquals(listOf(r), repo.pendingHc())
-    }
-
-    @Test fun firstWeighInSetsAMissingRange() = runBlocking {
-        val newcomer = kid.copy(minKg = null, maxKg = null)
-        repo.upsertPerson(newcomer)
-        repo.saveWeighIn(weighIn.copy(weightKg = 33.0), newcomer)
-        val saved = repo.people().first().single()
-        assertEquals(18.0, saved.minKg!!, 1e-9)
-        assertEquals(48.0, saved.maxKg!!, 1e-9)
-        // Later weigh-ins don't move it.
-        repo.saveWeighIn(weighIn.copy(weightKg = 40.0, scaleTime = weighIn.scaleTime.plusDays(1)), saved)
-        assertEquals(saved, repo.people().first().single())
-    }
-
-    @Test fun assigningSetsAMissingRange() = runBlocking {
-        val newcomer = me.copy(minKg = null, maxKg = null)
-        repo.upsertPerson(newcomer)
-        val r = repo.saveWeighIn(weighIn, null)
-        repo.assign(r.id, "me")
-        val saved = repo.people().first().single()
-        assertEquals(75.0, saved.minKg!!, 1e-9)
-        assertEquals(105.0, saved.maxKg!!, 1e-9)
     }
 
     @Test fun saveForFamilyIsNotSent() = runBlocking {

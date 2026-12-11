@@ -8,6 +8,7 @@ import app.timbang.core.HcStatus
 import app.timbang.core.MiScalePacket
 import app.timbang.core.Person
 import app.timbang.core.Sex
+import app.timbang.core.WeighIn
 import app.timbang.data.Repository
 import app.timbang.data.SettingsStore
 import app.timbang.data.TimbangDatabase
@@ -29,6 +30,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import java.io.File
 import java.time.LocalDate
+import java.time.LocalDateTime
 import java.util.concurrent.atomic.AtomicInteger
 
 /** Invented people; a fake scale feeds packets. */
@@ -43,16 +45,30 @@ class MainViewModelTest {
     private val backups = AtomicInteger()
     private val address = "00:11:22:33:44:55"
 
-    private val me = Person("me", "Owner", Sex.MALE, LocalDate.of(1990, 1, 1), 175.0, 70.0, 110.0, true, null)
-    private val kid = Person("kid", "Child", Sex.FEMALE, LocalDate.of(2015, 1, 1), 140.0, 25.0, 45.0, false, null)
+    private val me = Person("me", "Owner", Sex.MALE, LocalDate.of(1990, 1, 1), 175.0, true, null)
+    private val kid = Person("kid", "Child", Sex.FEMALE, LocalDate.of(2015, 1, 1), 140.0, false, null)
 
     @Before fun setUp() {
         val ctx = ApplicationProvider.getApplicationContext<Context>()
         db = Room.inMemoryDatabaseBuilder(ctx, TimbangDatabase::class.java).build()
         tmp = File(ctx.cacheDir, "vm-${System.nanoTime()}").apply { mkdirs() }
         repo = Repository(db, SettingsStore(PreferenceDataStoreFactory.create { File(tmp, "s.preferences_pb") }))
-        runBlocking { repo.settings.setScaleAddress(address); repo.upsertPerson(me); repo.upsertPerson(kid) }
+        runBlocking {
+            repo.settings.setScaleAddress(address); repo.upsertPerson(me); repo.upsertPerson(kid)
+            // Last week's weigh-ins: new weights are matched against these.
+            earlier = listOf(weighedBefore(92.0, me, days = 7), weighedBefore(34.0, kid, days = 7)).map { it.id }.toSet()
+        }
     }
+
+    private var earlier = emptySet<String>()
+
+    private suspend fun weighedBefore(kg: Double, p: Person, days: Long) = repo.saveWeighIn(
+        WeighIn(kg, 500, LocalDateTime.of(2027, 2, 15, 7, 0).minusDays(days), System.currentTimeMillis() - days * 86_400_000L), p,
+    )
+
+    /** Readings saved during the test (last week's are left out). */
+    private suspend fun newReadings(atLeast: Int = 1) =
+        withTimeout(5_000) { repo.readings().first { rs -> rs.count { it.id !in earlier } >= atLeast } }.filter { it.id !in earlier }
 
     @After fun tearDown() { scope.cancel(); db.close(); tmp.deleteRecursively() }
 
@@ -77,7 +93,7 @@ class MainViewModelTest {
         startListening(vm)
         scale.emit(MiScalePacket(91.0, null, stabilized = false, removed = false, scaleTime = stable(0.0).scaleTime))
         scale.emit(stable(90.0))
-        val saved = withTimeout(5_000) { repo.readings().first { it.isNotEmpty() } }.single()
+        val saved = newReadings().single()
         assertEquals("me", saved.personId)
         assertEquals(HcStatus.PENDING, saved.hcStatus)
         withTimeout(5_000) { vm.session.first { it.phase == Phase.DONE } }
@@ -87,15 +103,15 @@ class MainViewModelTest {
     }
 
     @Test fun ambiguousWeightAsksForPerson(): Unit = runBlocking {
-        repo.upsertPerson(kid.copy(maxKg = 80.0)) // overlaps the owner's 70–110 range
+        earlier = earlier + weighedBefore(84.0, kid, days = 1).id // now within 10 kg of the owner's 92 too
         val vm = viewModel()
         startListening(vm)
-        scale.emit(stable(75.0))
+        scale.emit(stable(88.0))
         val asking = withTimeout(5_000) { vm.session.first { it.needsPerson } }
-        assertEquals(75.0, asking.pendingKg!!, 1e-9)
-        assertTrue(repo.readings().first().isEmpty())
+        assertEquals(88.0, asking.pendingKg!!, 1e-9)
+        assertTrue(repo.readings().first().all { it.id in earlier })
         vm.choosePerson("kid")
-        val saved = withTimeout(5_000) { repo.readings().first { it.isNotEmpty() } }.single()
+        val saved = newReadings().single()
         assertEquals("kid", saved.personId)
         assertEquals(HcStatus.NOT_SENT, saved.hcStatus)
         withTimeout(5_000) { vm.session.first { !it.needsPerson && it.last != null } }
@@ -105,10 +121,10 @@ class MainViewModelTest {
         val vm = viewModel()
         startListening(vm)
         scale.emit(stable(33.0))
-        val saved = withTimeout(5_000) { repo.readings().first { it.isNotEmpty() } }.single()
+        val saved = newReadings().single()
         assertEquals("kid", saved.personId)
         assertEquals(HcStatus.NOT_SENT, saved.hcStatus)
-        assertEquals(emptyList<Any>(), repo.pendingHc())
+        assertTrue(repo.pendingHc().none { it.id == saved.id })
         withTimeout(5_000) { while (backups.get() == 0) kotlinx.coroutines.delay(10) }
     }
 
@@ -118,7 +134,7 @@ class MainViewModelTest {
         val first = scope.launch { vm.listen() }
         withTimeout(5_000) { scale.subscriptionCount.first { it > 0 } }
         scale.emit(stable(90.0))
-        withTimeout(5_000) { repo.readings().first { it.isNotEmpty() } }
+        newReadings()
         first.cancel()
         withTimeout(5_000) { scale.subscriptionCount.first { it == 0 } }
 
@@ -127,9 +143,24 @@ class MainViewModelTest {
         scale.emit(stable(90.0))
         scale.emit(stable(90.0))
         kotlinx.coroutines.delay(500)
-        assertEquals(1, repo.readings().first().size)
+        assertEquals(1, newReadings().size)
 
         scale.emit(stable(89.6, minute = 9)) // a real new weigh-in is still saved
-        withTimeout(5_000) { repo.readings().first { it.size == 2 } }
+        newReadings(atLeast = 2)
+    }
+
+    @Test fun moreThanTenKgFromEveryoneAsks(): Unit = runBlocking {
+        val vm = viewModel()
+        startListening(vm)
+        scale.emit(stable(60.0)) // 32 kg from the owner, 26 kg from the child
+        withTimeout(5_000) { vm.session.first { it.needsPerson } }
+    }
+
+    @Test fun matchFollowsTheLatestWeight(): Unit = runBlocking {
+        earlier = earlier + weighedBefore(84.0, me, days = 1).id // the owner has lost weight since last week
+        val vm = viewModel()
+        startListening(vm)
+        scale.emit(stable(76.0)) // 16 kg under last week, but within 10 of yesterday
+        assertEquals("me", newReadings().single().personId)
     }
 }

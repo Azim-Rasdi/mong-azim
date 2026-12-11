@@ -6,7 +6,6 @@ import androidx.test.core.app.ApplicationProvider
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -53,11 +52,11 @@ class MigrationTest {
             assertEquals(59.8, r.composition.leanMassKg!!, 1e-9)
             assertEquals(muscle, r.composition.musclePct)
             val p = dao.person("p1")!!.toPerson()
-            assertEquals(75.0, p.minKg!!, 1e-9)
-            assertEquals(105.0, p.maxKg!!, 1e-9)
-            // And the new layout takes a person without a range.
-            dao.upsertPerson(PersonEntity.from(p.copy(id = "p2", minKg = null, maxKg = null)))
-            assertNull(dao.person("p2")!!.toPerson().minKg)
+            assertEquals("Owner", p.name)
+            assertEquals(175.0, p.heightCm!!, 1e-9)
+            assertEquals(true, p.sendsToHealthConnect)
+            // And new people save in the new layout (no weight range).
+            dao.upsertPerson(PersonEntity.from(p.copy(id = "p2", name = "Child")))
             assertEquals(2, dao.people().first().size)
         } finally {
             db.close()

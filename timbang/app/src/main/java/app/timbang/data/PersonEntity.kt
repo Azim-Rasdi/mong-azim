@@ -14,8 +14,6 @@ data class PersonEntity(
     val sex: String?,
     val birthDate: String?,
     val heightCm: Double?,
-    val minKg: Double?,
-    val maxKg: Double?,
     val sendsToHealthConnect: Boolean,
     val goalStartDate: String?,
     val goalStartKg: Double?,
@@ -28,13 +26,13 @@ data class PersonEntity(
         } else null
         return Person(
             id, name, sex?.let(Sex::valueOf), birthDate?.let(LocalDate::parse), heightCm,
-            minKg, maxKg, sendsToHealthConnect, goal,
+            sendsToHealthConnect, goal,
         )
     }
 
     companion object {
         fun from(p: Person) = PersonEntity(
-            p.id, p.name, p.sex?.name, p.birthDate?.toString(), p.heightCm, p.minKg, p.maxKg, p.sendsToHealthConnect,
+            p.id, p.name, p.sex?.name, p.birthDate?.toString(), p.heightCm, p.sendsToHealthConnect,
             p.goal?.startDate?.toString(), p.goal?.startKg, p.goal?.goalKg, p.goal?.goalDate?.toString(),
         )
     }

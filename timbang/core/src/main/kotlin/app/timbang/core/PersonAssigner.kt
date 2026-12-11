@@ -1,15 +1,19 @@
 package app.timbang.core
 
-/** How far either side of someone's first weigh-in their weight range reaches. */
-const val AUTO_RANGE_KG = 15.0
+/** How far from someone's latest weigh-in a new weight can be and still be guessed as theirs. */
+const val MATCH_KG = 10.0
 
 object PersonAssigner {
-    /** The only person whose weight range holds [weightKg]; null when nobody or several do. People without a range are skipped. */
-    fun guess(weightKg: Double, people: List<Person>): Person? =
-        people.filter { p -> p.minKg != null && p.maxKg != null && weightKg >= p.minKg && weightKg <= p.maxKg }.singleOrNull()
-}
+    /**
+     * The only person whose latest weight ([latestKg], by person id) is within [MATCH_KG] of [weightKg];
+     * null when nobody or several are. Someone with no weigh-ins yet is never guessed.
+     */
+    fun guess(weightKg: Double, people: List<Person>, latestKg: Map<String, Double>): Person? =
+        people.filter { p -> latestKg[p.id]?.let { kotlin.math.abs(weightKg - it) <= MATCH_KG } == true }.singleOrNull()
 
-/** This person with a range of [AUTO_RANGE_KG] either side of [weightKg] if they have none yet; otherwise unchanged. */
-fun Person.withRangeFrom(weightKg: Double): Person =
-    if (minKg != null && maxKg != null) this
-    else copy(minKg = (weightKg - AUTO_RANGE_KG).coerceAtLeast(0.0), maxKg = weightKg + AUTO_RANGE_KG)
+    /** Each person's most recent weight. */
+    fun latestWeights(readings: List<Reading>): Map<String, Double> =
+        readings.filter { it.personId != null }
+            .groupBy { it.personId!! }
+            .mapValues { (_, rs) -> rs.maxBy { it.timeMillis }.weightKg }
+}

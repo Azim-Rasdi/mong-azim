@@ -170,7 +170,8 @@ class MainViewModel(
     private suspend fun onWeighIn(w: WeighIn) {
         if (isRebroadcast(w)) return
         val people = repo.people().first()
-        val person = PersonAssigner.guess(w.weightKg, people)
+        val latest = PersonAssigner.latestWeights(repo.readings().first())
+        val person = PersonAssigner.guess(w.weightKg, people, latest)
         if (person == null && people.isNotEmpty()) {
             pending = w
             _session.update { it.copy(needsPerson = true, pendingKg = w.weightKg, live = w.weightKg) }

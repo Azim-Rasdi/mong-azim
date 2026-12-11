@@ -2,7 +2,7 @@
   "formatVersion": 1,
   "database": {
     "version": 3,
-    "identityHash": "5adc5b3f301e7f52ef0095bc18a34ea7",
+    "identityHash": "8ae2032ffa38641bd26bbba4a6635656",
     "entities": [
       {
         "tableName": "readings",
@@ -110,7 +110,7 @@
       },
       {
         "tableName": "people",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` TEXT NOT NULL, `name` TEXT NOT NULL, `sex` TEXT, `birthDate` TEXT, `heightCm` REAL, `minKg` REAL, `maxKg` REAL, `sendsToHealthConnect` INTEGER NOT NULL, `goalStartDate` TEXT, `goalStartKg` REAL, `goalKg` REAL, `goalDate` TEXT, PRIMARY KEY(`id`))",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` TEXT NOT NULL, `name` TEXT NOT NULL, `sex` TEXT, `birthDate` TEXT, `heightCm` REAL, `sendsToHealthConnect` INTEGER NOT NULL, `goalStartDate` TEXT, `goalStartKg` REAL, `goalKg` REAL, `goalDate` TEXT, PRIMARY KEY(`id`))",
         "fields": [
           {
             "fieldPath": "id",
@@ -139,18 +139,6 @@
           {
             "fieldPath": "heightCm",
             "columnName": "heightCm",
-            "affinity": "REAL",
-            "notNull": false
-          },
-          {
-            "fieldPath": "minKg",
-            "columnName": "minKg",
-            "affinity": "REAL",
-            "notNull": false
-          },
-          {
-            "fieldPath": "maxKg",
-            "columnName": "maxKg",
             "affinity": "REAL",
             "notNull": false
           },
@@ -198,7 +186,7 @@
     "views": [],
     "setupQueries": [
       "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
-      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '5adc5b3f301e7f52ef0095bc18a34ea7')"
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '8ae2032ffa38641bd26bbba4a6635656')"
     ]
   }
 }

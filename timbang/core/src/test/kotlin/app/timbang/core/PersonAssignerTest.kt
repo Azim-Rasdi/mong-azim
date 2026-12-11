@@ -7,42 +7,37 @@ import java.time.LocalDate
 
 /** Invented people only. */
 class PersonAssignerTest {
-    private fun person(id: String, min: Double?, max: Double?, birth: LocalDate? = null) =
-        Person(id, id, Sex.MALE, birth, 170.0, min, max, sendsToHealthConnect = false, goal = null)
+    private fun person(id: String, birth: LocalDate? = null) =
+        Person(id, id, Sex.MALE, birth, 170.0, sendsToHealthConnect = false, goal = null)
 
-    private val adult = person("adult", 70.0, 110.0)
-    private val teen = person("teen", 35.0, 60.0)
-    private val other = person("other", 50.0, 75.0)
+    private val adult = person("adult")
+    private val teen = person("teen")
+    private val other = person("other")
+    private val people = listOf(adult, teen, other)
+    private val latest = mapOf("adult" to 90.0, "teen" to 48.0, "other" to 62.0)
 
-    @Test fun uniqueRangeMatch() = assertEquals(adult, PersonAssigner.guess(90.0, listOf(adult, teen, other)))
-
-    @Test fun overlapReturnsNull() = assertNull(PersonAssigner.guess(55.0, listOf(adult, teen, other)))
-
-    @Test fun noMatchReturnsNull() = assertNull(PersonAssigner.guess(20.0, listOf(adult, teen)))
+    @Test fun withinTenKgOfLatestWeight() = assertEquals(adult, PersonAssigner.guess(97.5, people, latest))
 
     @Test fun boundsInclusive() {
-        assertEquals(teen, PersonAssigner.guess(35.0, listOf(adult, teen)))
-        assertEquals(adult, PersonAssigner.guess(110.0, listOf(adult, teen)))
+        assertEquals(adult, PersonAssigner.guess(100.0, people, latest))
+        assertEquals(adult, PersonAssigner.guess(80.0, people, latest))
     }
 
-    @Test fun personWithoutRangeIsNeverGuessed() {
-        val newcomer = person("new", null, null)
-        assertEquals(adult, PersonAssigner.guess(90.0, listOf(adult, newcomer)))
-        assertNull(PersonAssigner.guess(20.0, listOf(newcomer)))
+    @Test fun moreThanTenKgAwayIsNobody() = assertNull(PersonAssigner.guess(100.1, people, latest))
+
+    @Test fun twoPeopleCloseReturnsNull() = assertNull(PersonAssigner.guess(55.0, people, latest))
+
+    @Test fun someoneWithNoWeighInsIsNeverGuessed() = assertNull(PersonAssigner.guess(70.0, listOf(person("new")), emptyMap()))
+
+    @Test fun latestWeightIsTheMostRecentReadingPerPerson() {
+        fun r(id: String, t: Long, p: String?, kg: Double) =
+            Reading(id, t, 0, p, kg, null, Composition(null, null, null, null, null, null, null), HcStatus.NOT_SENT)
+        val readings = listOf(r("a", 3, "adult", 88.0), r("b", 1, "adult", 95.0), r("c", 2, "teen", 47.0), r("d", 9, null, 60.0))
+        assertEquals(mapOf("adult" to 88.0, "teen" to 47.0), PersonAssigner.latestWeights(readings))
     }
-
-    @Test fun firstWeighInSetsRange15KgEitherSide() {
-        val p = person("new", null, null).withRangeFrom(82.4)
-        assertEquals(67.4, p.minKg!!, 1e-9)
-        assertEquals(97.4, p.maxKg!!, 1e-9)
-    }
-
-    @Test fun rangeNeverGoesBelowZero() = assertEquals(0.0, person("tot", null, null).withRangeFrom(12.0).minKg!!, 1e-9)
-
-    @Test fun existingRangeIsKept() = assertEquals(adult, adult.withRangeFrom(60.0))
 
     @Test fun ageOnBirthday() {
-        val p = person("p", 0.0, 1.0, LocalDate.of(1990, 6, 15))
+        val p = person("p", LocalDate.of(1990, 6, 15))
         assertEquals(35, p.ageOn(LocalDate.of(2026, 6, 14)))
         assertEquals(36, p.ageOn(LocalDate.of(2026, 6, 15)))
         assertEquals(36, p.ageOn(LocalDate.of(2026, 6, 16)))

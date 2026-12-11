@@ -9,7 +9,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
 
 /**
  * Versions: 1 = app 0.1.0 (and 0.1.1, which added musclePct without bumping the version),
- * 2 = musclePct, 3 = a person's weight range may be empty until their first weigh-in.
+ * 2 = musclePct, 3 = no weight range (people are matched on their latest weigh-in).
  */
 @Database(entities = [ReadingEntity::class, PersonEntity::class], version = 3, exportSchema = true)
 abstract class TimbangDatabase : RoomDatabase() {
@@ -39,15 +39,18 @@ abstract class TimbangDatabase : RoomDatabase() {
             }
         }
 
-        /** minKg and maxKg become nullable; SQLite needs the table rebuilt for that. */
+        /** minKg and maxKg are dropped; SQLite needs the table rebuilt for that. */
         val MIGRATION_2_3 = object : Migration(2, 3) {
             override fun migrate(db: SupportSQLiteDatabase) {
                 db.execSQL(
                     "CREATE TABLE `people_new` (`id` TEXT NOT NULL, `name` TEXT NOT NULL, `sex` TEXT, `birthDate` TEXT, " +
-                        "`heightCm` REAL, `minKg` REAL, `maxKg` REAL, `sendsToHealthConnect` INTEGER NOT NULL, " +
+                        "`heightCm` REAL, `sendsToHealthConnect` INTEGER NOT NULL, " +
                         "`goalStartDate` TEXT, `goalStartKg` REAL, `goalKg` REAL, `goalDate` TEXT, PRIMARY KEY(`id`))",
                 )
-                db.execSQL("INSERT INTO `people_new` SELECT * FROM `people`")
+                db.execSQL(
+                    "INSERT INTO `people_new` SELECT `id`, `name`, `sex`, `birthDate`, `heightCm`, `sendsToHealthConnect`, " +
+                        "`goalStartDate`, `goalStartKg`, `goalKg`, `goalDate` FROM `people`",
+                )
                 db.execSQL("DROP TABLE `people`")
                 db.execSQL("ALTER TABLE `people_new` RENAME TO `people`")
             }
