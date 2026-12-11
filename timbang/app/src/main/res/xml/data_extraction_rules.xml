@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 12 and later: same contents for cloud backup and device-to-device transfer. -->
+<data-extraction-rules>
+    <cloud-backup>
+        <include domain="database" path="timbang.db" />
+        <include domain="database" path="timbang.db-wal" />
+        <include domain="database" path="timbang.db-shm" />
+        <include domain="file" path="datastore/" />
+    </cloud-backup>
+    <device-transfer>
+        <include domain="database" path="timbang.db" />
+        <include domain="database" path="timbang.db-wal" />
+        <include domain="database" path="timbang.db-shm" />
+        <include domain="file" path="datastore/" />
+    </device-transfer>
+</data-extraction-rules>

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 11 and earlier: Google account backup of the readings database and settings. -->
+<full-backup-content>
+    <include domain="database" path="timbang.db" />
+    <include domain="database" path="timbang.db-wal" />
+    <include domain="database" path="timbang.db-shm" />
+    <include domain="file" path="datastore/" />
+</full-backup-content>
