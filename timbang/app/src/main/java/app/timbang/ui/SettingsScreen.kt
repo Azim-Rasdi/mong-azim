@@ -55,12 +55,6 @@ fun SettingsScreen(state: UiState, vm: MainViewModel) {
         hcRefresh++
         vm.syncNow()
     }
-    val folderLauncher = rememberLauncherForActivityResult(BackupLocation.pick) { uri: Uri? ->
-        if (uri != null) {
-            BackupLocation.remember(context, uri)
-            vm.setBackupFolder(uri.toString())
-        }
-    }
     val restoreLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
         if (uri == null) return@rememberLauncherForActivityResult
         scope.launch {
@@ -110,10 +104,10 @@ fun SettingsScreen(state: UiState, vm: MainViewModel) {
                 },
             )
             Small("One file, timbang-backup.json, replaced every day and after each reading.")
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 8.dp)) {
-                OutlinedButton(onClick = { folderLauncher.launch(null) }) { Text("Choose folder") }
-                Button(onClick = { BackupWorker.backupNow(context) }, enabled = state.backupFolder != null) { Text("Back up now") }
+            Button(onClick = { BackupWorker.backupNow(context) }, enabled = state.backupFolder != null, modifier = Modifier.padding(top = 8.dp)) {
+                Text("Back up now")
             }
+            BackupFolderChooser(vm, chooseLabel = if (state.backupFolder == null) "Choose folder" else "Change folder")
             OutlinedButton(onClick = { restoreLauncher.launch(arrayOf("application/json", "application/octet-stream", "*/*")) }) {
                 Text("Restore from backup…")
             }

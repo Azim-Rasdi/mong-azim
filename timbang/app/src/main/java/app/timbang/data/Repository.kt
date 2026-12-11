@@ -64,9 +64,12 @@ class Repository(
     }
 
     /** People are replaced by the backup's; readings already here are kept and not duplicated. */
-    /** Restores a backup. Body composition is recalculated, so files from older versions get today's formulas. */
+    /**
+     * Restores a backup into whatever is on the phone: its people are added or updated (others stay), and only
+     * readings not already here are added. Body composition is recalculated, so older files get today's formulas.
+     */
     suspend fun restore(b: Backup) {
-        dao.replacePeople(b.people.map(PersonEntity::from))
+        b.people.forEach { upsertPerson(it) }
         val people = b.people.associateBy { it.id }
         val readings = b.readings.map { r -> r.copy(composition = compositionFor(r, r.personId?.let(people::get))) }
         dao.insertReadingsIfAbsent(readings.map(ReadingEntity::from))

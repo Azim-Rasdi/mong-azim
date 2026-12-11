@@ -117,6 +117,13 @@ class RepositoryTest {
         assertEquals(BodyComposition.compute(90.0, 500, null, null, null), byId.getValue("nobody").composition)
     }
 
+    /** Restoring into a phone that already has people keeps them; the backup's people are added or updated. */
+    @Test fun restoreKeepsPeopleOnlyOnThePhone() = runBlocking {
+        repo.upsertPerson(kid)
+        repo.restore(Backup(backupTime = "x", scaleAddress = null, people = listOf(me), readings = emptyList()))
+        assertEquals(setOf("me", "kid"), repo.people().first().map { it.id }.toSet())
+    }
+
     @Test fun onlyOneHealthConnectPerson() = runBlocking {
         repo.upsertPerson(me)
         repo.upsertPerson(kid.copy(sendsToHealthConnect = true))

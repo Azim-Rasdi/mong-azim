@@ -79,8 +79,11 @@ class MainViewModelTest {
         packets = { a -> assertEquals(address, a); scale },
         syncHealthConnect = { syncs.incrementAndGet() },
         backupNow = { backups.incrementAndGet() },
-        backupAndCheck = { checked },
+        backupAndCheck = { checked.also { checks.incrementAndGet() } },
+        peekBackup = { found },
     )
+    private val checks = AtomicInteger()
+    private var found: app.timbang.core.Backup? = null
 
     /** A stable packet with impedance, as the scale sends at the end of a weigh-in. */
     private fun stable(kg: Double, minute: Int = 1) = MiScalePacket(kg, 500, stabilized = true, removed = false,
@@ -152,16 +155,42 @@ class MainViewModelTest {
         newReadings(atLeast = 2)
     }
 
-    @Test fun choosingBackupFolderSavesItAndReportsTheCheck(): Unit = runBlocking {
+    private val results = kotlinx.coroutines.channels.Channel<FolderCheck>(4)
+    private suspend fun result() = withTimeout(5_000) { results.receive() }
+
+    @Test fun choosingAnEmptyFolderBacksUpAndChecks(): Unit = runBlocking {
         val vm = viewModel()
-        val results = kotlinx.coroutines.channels.Channel<Result<Unit>>(2)
         vm.chooseBackupFolder("content://tree/drive") { results.trySend(it) }
-        assertTrue(withTimeout(5_000) { results.receive() }.isSuccess)
+        assertEquals(FolderCheck.Saved, result())
         assertEquals("content://tree/drive", repo.settings.backupTreeUri.first())
 
         checked = Result.failure(IllegalStateException("nope"))
         vm.chooseBackupFolder("content://tree/other") { results.trySend(it) }
-        assertEquals("nope", withTimeout(5_000) { results.receive() }.exceptionOrNull()?.message)
+        assertEquals(FolderCheck.Failed("nope"), result())
+    }
+
+    /** A folder that already holds a backup is never overwritten without asking. */
+    @Test fun aFolderWithABackupAsksFirst(): Unit = runBlocking {
+        val backup = repo.snapshot().copy(people = listOf(me.copy(id = "old", name = "From backup")))
+        found = backup
+        val vm = viewModel()
+        vm.chooseBackupFolder("content://tree/drive") { results.trySend(it) }
+        assertEquals(FolderCheck.Found(backup), result())
+        assertEquals(0, checks.get())
+
+        vm.useFoundBackup(backup, restore = true) { results.trySend(it) }
+        assertEquals(FolderCheck.Saved, result())
+        assertTrue(repo.people().first().any { it.id == "old" })
+        assertEquals(1, checks.get())
+    }
+
+    @Test fun startingNewLeavesThePhoneAsItIs(): Unit = runBlocking {
+        val backup = repo.snapshot().copy(people = listOf(me.copy(id = "old", name = "From backup")))
+        val vm = viewModel()
+        vm.useFoundBackup(backup, restore = false) { results.trySend(it) }
+        assertEquals(FolderCheck.Saved, result())
+        assertTrue(repo.people().first().none { it.id == "old" })
+        assertEquals(1, checks.get())
     }
 
     @Test fun moreThanTenKgFromEveryoneAsks(): Unit = runBlocking {

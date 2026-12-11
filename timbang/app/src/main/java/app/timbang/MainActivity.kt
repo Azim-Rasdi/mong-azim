@@ -50,6 +50,7 @@ class MainActivity : ComponentActivity() {
                     syncHealthConnect = hc::syncPending,
                     backupNow = { BackupWorker.backupNow(app) },
                     backupAndCheck = { Graph.backups(app).backup() },
+                    peekBackup = { Graph.backups(app).peek() },
                     deleteFromHealthConnect = hc::deleteFor,
                 )
             }

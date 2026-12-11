@@ -33,11 +33,12 @@ import app.timbang.ble.ScaleScanner
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withTimeoutOrNull
 
-private enum class Step { PERMISSIONS, SCALE, ME, HEALTH, BACKUP }
+private enum class Step { PERMISSIONS, BACKUP, SCALE, ME, HEALTH }
 
 /**
- * First run: permissions → step on the scale (its address is registered) → add yourself →
- * Health Connect → backup folder. After "Forget and register again" only the scale step shows.
+ * First run: permissions → backup folder (an existing backup can be restored there) → step on the scale
+ * (its address is registered) → add yourself → Health Connect. A restore brings the scale and people back,
+ * so those steps are skipped. After "Forget and register again" only the scale step shows.
  */
 @Composable
 fun SetupScreen(state: UiState, vm: MainViewModel, onDone: () -> Unit) {
@@ -45,14 +46,18 @@ fun SetupScreen(state: UiState, vm: MainViewModel, onDone: () -> Unit) {
     val firstRun = rememberSaveable { state.people.isEmpty() }
     fun next(after: Step?): Step? = when {
         !hasBlePermissions(context) -> Step.PERMISSIONS
+        firstRun && (after == null || after < Step.BACKUP) -> Step.BACKUP
         state.scaleAddress == null && (after == null || after < Step.SCALE) -> Step.SCALE
         state.people.isEmpty() && (after == null || after < Step.ME) -> Step.ME
         firstRun && (after == null || after < Step.HEALTH) -> Step.HEALTH
-        firstRun && (after == null || after < Step.BACKUP) -> Step.BACKUP
         else -> null
     }
     var step by rememberSaveable { mutableStateOf(next(null)) }
     fun advance() { step = next(step).also { if (it == null) onDone() } }
+    // A restore fills in the scale and people a moment later: skip those steps once they arrive.
+    LaunchedEffect(state.scaleAddress, state.people.isEmpty()) {
+        if ((step == Step.SCALE && state.scaleAddress != null) || (step == Step.ME && state.people.isNotEmpty())) advance()
+    }
 
     Column(Modifier.fillMaxSize().padding(24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         Text("Timbang", fontSize = 28.sp, fontWeight = FontWeight.Bold, color = Teal)
@@ -150,36 +155,9 @@ private fun HealthStep(onNext: () -> Unit) {
 
 @Composable
 private fun BackupStep(vm: MainViewModel, onNext: () -> Unit) {
-    val context = LocalContext.current
-    // "checking", "ok" or an error message; null before a folder is chosen.
-    var status by rememberSaveable { mutableStateOf<String?>(null) }
-    val launcher = rememberLauncherForActivityResult(BackupLocation.pick) { uri: Uri? ->
-        if (uri != null) {
-            BackupLocation.remember(context, uri)
-            status = "checking"
-            vm.chooseBackupFolder(uri.toString()) { r ->
-                status = r.exceptionOrNull()?.let { it.message ?: "Backup failed" } ?: "ok"
-            }
-        }
-    }
     Text("Daily backup to Google Drive", fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
-    when (status) {
-        null -> {
-            Text("Tap below, open Google Drive (☰ › Drive), go to My Drive and tap \"Use this folder\". " +
-                "Timbang makes a ${app.timbang.backup.SUBFOLDER} folder there with one file, timbang-backup.json, replaced each day.")
-            Button(onClick = { launcher.launch(null) }) { Text("Choose Google Drive") }
-        }
-        "checking" -> Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            CircularProgressIndicator(Modifier.padding(2.dp))
-            Text("Writing the first backup and reading it back…")
-        }
-        "ok" -> {
-            Text("✅ Backup saved and checked: ${app.timbang.backup.SUBFOLDER}/timbang-backup.json. It updates every day.")
-            Button(onClick = onNext) { Text("Done") }
-        }
-        else -> {
-            Text("⚠ $status")
-            Button(onClick = { launcher.launch(null) }) { Text("Choose again") }
-        }
-    }
+    Text("Tap below, open Google Drive (☰ › Drive), go to My Drive and tap \"Use this folder\". " +
+        "Timbang makes a ${app.timbang.backup.SUBFOLDER} folder there with one file, timbang-backup.json, replaced each day. " +
+        "If you already have a Timbang backup, pick the folder it's in and you can restore it.")
+    BackupFolderChooser(vm, chooseLabel = "Choose Google Drive", onSaved = onNext)
 }

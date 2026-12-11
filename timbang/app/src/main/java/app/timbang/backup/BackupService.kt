@@ -1,5 +1,6 @@
 package app.timbang.backup
 
+import app.timbang.core.Backup
 import app.timbang.core.BackupCodec
 import app.timbang.data.Repository
 import kotlinx.coroutines.flow.first
@@ -19,6 +20,13 @@ class BackupService(
     companion object {
         const val FILE_NAME = "timbang-backup.json"
     }
+
+    /** The backup already in the chosen folder, or null when there is none (or it isn't a Timbang backup). Changes nothing. */
+    suspend fun peek(): Backup? = runCatching {
+        val tree = repo.settings.backupTreeUri.first() ?: return null
+        val bytes = openFolder(tree)?.read(FILE_NAME) ?: return null
+        BackupCodec.decode(bytes.toString(Charsets.UTF_8)).getOrNull()
+    }.getOrNull()
 
     /** Overwrites the single backup file and records the outcome for Settings. */
     suspend fun backup(): Result<Unit> {

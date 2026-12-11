@@ -84,6 +84,24 @@ class BackupWorkerTest {
         assertTrue(folder.listFiles()!!.isEmpty())
     }
 
+    @Test fun peekReadsAnExistingBackupWithoutChangingAnything() = runBlocking {
+        repo.settings.setBackupTreeUri("content://tree/drive")
+        assertNull(service().peek())
+        repo.upsertPerson(me); weigh(90.0, 1)
+        service().backup()
+        db.clearAllTables()
+        val found = service().peek()!!
+        assertEquals(listOf("Owner"), found.people.map { it.name })
+        assertEquals(1, found.readings.size)
+        assertTrue(repo.readings().first().isEmpty())
+    }
+
+    @Test fun peekIgnoresAFileThatIsNotABackup() = runBlocking {
+        repo.settings.setBackupTreeUri("content://tree/drive")
+        File(folder, BackupService.FILE_NAME).writeText("not json")
+        assertNull(service().peek())
+    }
+
     /** Drive can accept a write and keep nothing (or a stale copy); each backup is read back to be sure. */
     @Test fun backupThatDoesNotReadBackIsAFailure() = runBlocking {
         repo.upsertPerson(me)

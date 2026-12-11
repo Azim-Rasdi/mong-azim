@@ -6,6 +6,7 @@ import app.timbang.core.DashboardStats
 import app.timbang.core.DayPoint
 import app.timbang.core.GoalStatus
 import app.timbang.core.Headline
+import app.timbang.core.Backup
 import app.timbang.core.HcStatus
 import app.timbang.core.MiScalePacket
 import app.timbang.core.MonthRow
@@ -82,6 +83,8 @@ class MainViewModel(
     private val backupNow: () -> Unit,
     /** Backs up straight away and checks the file reads back; used when the folder is first chosen. */
     private val backupAndCheck: suspend () -> Result<Unit> = { Result.success(Unit) },
+    /** The backup already in the chosen folder, if any. */
+    private val peekBackup: suspend () -> Backup? = { null },
     private val deleteFromHealthConnect: suspend (readingId: String) -> Unit = {},
     private val clock: () -> Long = System::currentTimeMillis,
     private val zone: ZoneId = ZoneId.systemDefault(),
@@ -241,18 +244,33 @@ class MainViewModel(
         viewModelScope.launch(work) { repo.settings.setScaleAddress(address) }
     }
 
-    /** Saves the chosen folder, backs up into it at once and reports whether the file checked out. */
-    fun chooseBackupFolder(treeUri: String, onResult: (Result<Unit>) -> Unit) {
+    /**
+     * Saves the chosen folder. If it already holds a backup, reports [FolderCheck.Found] and writes nothing
+     * (see [useFoundBackup]); otherwise backs up into it at once and reports whether the file checked out.
+     * [onResult] may run off the main thread; Compose state can be set from there.
+     */
+    fun chooseBackupFolder(treeUri: String, onResult: (FolderCheck) -> Unit) {
         viewModelScope.launch(work) {
             repo.settings.setBackupTreeUri(treeUri)
-            val result = runCatching { backupAndCheck().getOrThrow() }
-            onResult(result) // Compose state may be set from here; no need to hop to the main thread
+            val existing = runCatching { peekBackup() }.getOrNull()
+            onResult(if (existing != null) FolderCheck.Found(existing) else backUpAndCheck())
         }
     }
 
-    fun setBackupFolder(treeUri: String) {
-        viewModelScope.launch(work) { repo.settings.setBackupTreeUri(treeUri); backupNow() }
+    /** After [FolderCheck.Found]: restore it into the phone first, or start new; either way the file is then rewritten. */
+    fun useFoundBackup(backup: Backup, restore: Boolean, onResult: (FolderCheck) -> Unit) {
+        viewModelScope.launch(work) {
+            if (restore) {
+                val restored = runCatching { repo.restore(backup) }
+                if (restored.isFailure) return@launch onResult(FolderCheck.Failed("Restore failed: ${restored.exceptionOrNull()?.message}"))
+            }
+            onResult(backUpAndCheck())
+        }
     }
+
+    private suspend fun backUpAndCheck(): FolderCheck =
+        runCatching { backupAndCheck().getOrThrow() }.fold({ FolderCheck.Saved }, { FolderCheck.Failed(it.message ?: "Backup failed") })
+
 
     /** Retries Health Connect writes left from before (app reopened, permission just granted). */
     fun syncNow() {
@@ -263,4 +281,13 @@ class MainViewModel(
         runCatching { syncHealthConnect() }
         backupNow()
     }
+}
+
+/** What choosing a backup folder came to. */
+sealed interface FolderCheck {
+    /** The backup was written and read back. */
+    data object Saved : FolderCheck
+    /** The folder already holds this backup; nothing was written yet. */
+    data class Found(val backup: Backup) : FolderCheck
+    data class Failed(val message: String) : FolderCheck
 }

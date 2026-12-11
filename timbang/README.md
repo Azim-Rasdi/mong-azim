@@ -23,15 +23,17 @@ Updates install over the old version and keep your data, because every release i
 ## First run
 
 1. **Allow Bluetooth.** Timbang only listens to the scale; it doesn't use your location.
-2. **Step on the scale** barefoot until the number stops flashing. Timbang registers that scale's address
+2. **Backup:** tap *Choose Google Drive*, open Drive › My Drive and tap *Use this folder*. Timbang makes a
+   `Timbang` folder there, writes `timbang-backup.json` and reads it back to confirm. It is replaced every day.
+   If the folder already has a Timbang backup (say, after reinstalling), you're asked to **Restore it** or
+   **Start new**; nothing is overwritten before you choose. Restoring brings back your scale and people, so
+   the scale and "add yourself" steps are skipped.
+3. **Step on the scale** barefoot until the number stops flashing. Timbang registers that scale's address
    and from then on listens only to it. If two scales are nearby, it asks which one is yours.
    (The scale doesn't pair with the phone. It only broadcasts, so "registering" means remembering its address.)
-3. **Add yourself:** name, sex, birth date and height. On your first weigh-in the app asks whose it is;
+4. **Add yourself:** name, sex, birth date and height. On your first weigh-in the app asks whose it is;
    after that, weigh-ins within 10 kg of your latest weight are guessed to be yours. Turn on "Send to Health Connect" for yourself, and add a goal if you want one.
-4. **Health Connect:** allow Timbang to write weight and body composition.
-5. **Backup:** tap *Choose Google Drive*, open Drive › My Drive and tap *Use this folder*. Timbang makes a
-   `Timbang` folder there, writes `timbang-backup.json` and reads it back to confirm. It is replaced every day.
-   (If the folder you pick already holds `timbang-backup.json`, Timbang keeps using it as it is.)
+5. **Health Connect:** allow Timbang to write weight and body composition.
 
 To have Claude or ChatGPT check the backup and give you a daily check-in, see [AI_PROMPTS.md](AI_PROMPTS.md).
 
