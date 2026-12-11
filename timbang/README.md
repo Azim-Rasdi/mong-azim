@@ -26,13 +26,13 @@ Updates install over the old version and keep your data, because every release i
 2. **Step on the scale** barefoot until the number stops flashing. Timbang registers that scale's address
    and from then on listens only to it. If two scales are nearby, it asks which one is yours.
    (The scale doesn't pair with the phone. It only broadcasts, so "registering" means remembering its address.)
-3. **Add yourself:** name, sex, birth date, height and a weight range. Readings inside your range are
-   guessed to be yours. Turn on "Send to Health Connect" for yourself, and add a goal if you want one.
+3. **Add yourself:** name, sex, birth date and height. On your first weigh-in the app asks whose it is;
+   after that, weigh-ins within 10 kg of your latest weight are guessed to be yours. Turn on "Send to Health Connect" for yourself, and add a goal if you want one.
 4. **Health Connect:** allow Timbang to write weight and body composition.
 5. **Backup folder:** choose a folder, for example in Google Drive. You can skip this and do it later in Settings.
 
-Add family members in **Settings › People** with their own weight ranges. When a weight fits nobody's range,
-or more than one range, the app asks "Whose reading is X kg?". "Not you? Change" fixes a wrong guess.
+Add family members in **Settings › People**. When a weight is within 10 kg of nobody's latest weigh-in,
+or of more than one person's, the app asks "Whose reading is X kg?". "Not you? Change" fixes a wrong guess.
 
 ## Every day
 
