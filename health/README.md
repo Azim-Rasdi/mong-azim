@@ -10,7 +10,7 @@ lean mass, bone mass, BMR, and the app that wrote it.
 
 ## 1. Google Sheet + script (one time, ~10 min)
 
-1. Create a new Google Sheet, e.g. **"Azim – Weight log"**.
+1. Create a new Google Sheet, e.g. **"Weight log"**.
    File → Settings → Time zone: **(GMT+08:00) Kuala Lumpur**.
 2. Extensions → **Apps Script**. Delete what's there and paste
    [`scale-to-sheet.gs`](scale-to-sheet.gs).
