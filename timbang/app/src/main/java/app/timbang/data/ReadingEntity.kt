@@ -21,11 +21,12 @@ data class ReadingEntity(
     val bodyWaterPct: Double?,
     val visceralFat: Double?,
     val bmrKcal: Double?,
+    val musclePct: Double?,
     val hcStatus: String,
 ) {
     fun toReading() = Reading(
         id, timeMillis, zoneOffsetSeconds, personId, weightKg, impedance,
-        Composition(bmi, bodyFatPct, leanMassKg, boneMassKg, bodyWaterPct, visceralFat, bmrKcal),
+        Composition(bmi, bodyFatPct, leanMassKg, boneMassKg, bodyWaterPct, visceralFat, bmrKcal, musclePct),
         HcStatus.valueOf(hcStatus),
     )
 
@@ -33,7 +34,7 @@ data class ReadingEntity(
         fun from(r: Reading) = with(r.composition) {
             ReadingEntity(
                 r.id, r.timeMillis, r.zoneOffsetSeconds, r.personId, r.weightKg, r.impedance,
-                bmi, bodyFatPct, leanMassKg, boneMassKg, bodyWaterPct, visceralFat, bmrKcal, r.hcStatus.name,
+                bmi, bodyFatPct, leanMassKg, boneMassKg, bodyWaterPct, visceralFat, bmrKcal, musclePct, r.hcStatus.name,
             )
         }
     }

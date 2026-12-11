@@ -24,3 +24,10 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+## Skeletal muscle formula
+
+Muscle % uses the published bioimpedance equation of Janssen I, Heymsfield SB,
+Baumgartner RN, Ross R. *Estimation of skeletal muscle mass by bioelectrical
+impedance analysis.* J Appl Physiol 89:465–471 (2000), written here from the paper:
+muscle kg = 0.401 × height² ÷ impedance + 3.825 × (male = 1) − 0.071 × age + 5.102.

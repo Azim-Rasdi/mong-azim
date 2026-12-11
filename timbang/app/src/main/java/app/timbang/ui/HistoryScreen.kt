@@ -55,6 +55,7 @@ fun HistoryScreen(state: UiState, vm: MainViewModel) {
                                 listOfNotNull(
                                     r.composition.bodyFatPct?.let { "Fat ${kg(it)}%" },
                                     r.composition.leanMassKg?.let { "Lean ${kg(it)} kg" },
+                                    r.composition.musclePct?.let { "Muscle ${kg(it)}%" },
                                     hcLabel(r.hcStatus),
                                 ).joinToString(" · "),
                             )

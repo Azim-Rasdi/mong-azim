@@ -4,7 +4,7 @@ A small Android app for the **Xiaomi Mi Body Composition Scale 2**. Open the app
 step on the scale, and Timbang:
 
 - reads the weight and impedance the scale broadcasts over Bluetooth (only while the app is open),
-- works out body composition (body fat, lean mass, bone, water, visceral fat, BMR),
+- works out body composition (body fat, lean mass, muscle %, bone, water, visceral fat, BMR),
 - keeps every reading on the phone,
 - writes **the owner's** readings to **Health Connect** (family members' readings stay on the phone),
 - shows a dashboard: 7-day average, weekly rate, goal progress, trend chart, body composition, monthly table,
@@ -68,4 +68,4 @@ cd timbang
 `:app` needs an Android SDK (`ANDROID_HOME`). Releases are built by GitHub Actions when a
 `timbang-v*` tag is pushed, signed with a key kept in the repository's Actions secrets.
 
-Body composition formulas: see [THIRD_PARTY.md](THIRD_PARTY.md).
+Body composition formulas: see [THIRD_PARTY.md](THIRD_PARTY.md). Lean mass in the app, backup and CSV is weight minus fat minus bone (as openScale shows it); the lean body mass sent to Health Connect is weight minus fat, which is how Health Connect defines it.

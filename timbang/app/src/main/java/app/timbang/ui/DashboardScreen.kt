@@ -133,7 +133,10 @@ private fun BodyCard(latest: Reading?, first: Reading?, since: LocalDate?) {
         Line("Lean mass", "${kg(c.leanMassKg)} kg", leanChange?.let {
             "${signed(it)}" + if (it > -0.5) " · holding ✓" else " · dropping ⚠"
         })
-        Small("Lean mass should hold steady while weight drops: the loss is fat.")
+        c.musclePct?.let { m ->
+            Line("Muscle", "${kg(m)}%", f?.musclePct?.let { "${signed(m - it)}$sinceText" })
+        }
+        Small("Lean mass (weight minus fat and bone) should hold steady while weight drops: the loss is fat.")
     }
 }
 

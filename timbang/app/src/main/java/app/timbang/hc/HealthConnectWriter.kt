@@ -47,7 +47,8 @@ fun recordsFor(r: Reading): List<Record> {
     return buildList {
         add(WeightRecord(time, offset, Mass.kilograms(r.weightKg), meta("weight")))
         c.bodyFatPct?.let { add(BodyFatRecord(time, offset, Percentage(it), meta("body_fat"))) }
-        c.leanMassKg?.let { add(LeanBodyMassRecord(time, offset, Mass.kilograms(it), meta("lean_mass"))) }
+        // Health Connect defines lean body mass as everything but fat, so bone stays in here.
+        c.bodyFatPct?.let { add(LeanBodyMassRecord(time, offset, Mass.kilograms(r.weightKg * (1 - it / 100)), meta("lean_mass"))) }
         c.boneMassKg?.let { add(BoneMassRecord(time, offset, Mass.kilograms(it), meta("bone_mass"))) }
         c.bmrKcal?.let { add(BasalMetabolicRateRecord(time, offset, Power.kilocaloriesPerDay(it), meta("bmr"))) }
         c.bodyWaterPct?.let { add(BodyWaterMassRecord(time, offset, Mass.kilograms(it / 100 * r.weightKg), meta("body_water"))) }

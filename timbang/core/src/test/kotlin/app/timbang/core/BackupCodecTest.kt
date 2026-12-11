@@ -18,7 +18,7 @@ class BackupCodecTest {
         val t = OffsetDateTime.parse(time)
         return Reading(
             id, t.toInstant().toEpochMilli(), t.offset.totalSeconds, person, kg, if (full) 512 else null,
-            if (full) Composition(30.1, 28.2, 70.3, 3.1, 52.4, 12.0, 1900.5) else Composition(null, null, null, null, null, null, null),
+            if (full) Composition(30.1, 28.2, 67.2, 3.1, 52.4, 12.0, 1900.5, 33.3) else Composition(null, null, null, null, null, null, null),
             if (full) HcStatus.WRITTEN else HcStatus.NOT_SENT,
         )
     }
@@ -40,7 +40,7 @@ class BackupCodecTest {
         for (name in listOf("\"app\"", "\"backup_time\"", "\"scale\"", "\"address\"", "\"birth_date\"", "\"height_cm\"",
             "\"weight_range_kg\"", "\"health_connect\"", "\"start_kg\"", "\"goal_date\"", "\"weight_kg\"",
             "\"impedance_ohm\"", "\"body_fat_pct\"", "\"lean_mass_kg\"", "\"bone_mass_kg\"", "\"body_water_pct\"",
-            "\"visceral_fat\"", "\"bmr_kcal\"")) {
+            "\"visceral_fat\"", "\"bmr_kcal\"", "\"muscle_pct\"")) {
             assertTrue(json.contains(name), "missing $name")
         }
         assertTrue(json.contains("\"2027-01-02T07:01:40+08:00\""), "time should be local with offset")

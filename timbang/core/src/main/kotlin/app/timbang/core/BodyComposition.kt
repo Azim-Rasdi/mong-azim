@@ -3,25 +3,28 @@ package app.timbang.core
 /**
  * Mi body composition formulas, ported from lolouk44/xiaomi_mi_scale
  * (src/Xiaomi_Scale_Body_Metrics.py, MIT licence; see THIRD_PARTY.md).
+ * Skeletal muscle % follows Janssen et al., J Appl Physiol 89:465-471 (2000).
  */
 object BodyComposition {
 
     fun compute(weightKg: Double, impedance: Int?, heightCm: Double?, age: Int?, sex: Sex?): Composition {
-        if (heightCm == null || heightCm <= 0) return Composition(null, null, null, null, null, null, null)
+        if (heightCm == null || heightCm <= 0) return Composition(null, null, null, null, null, null, null, null)
         val bmi = clamp(weightKg / ((heightCm / 100) * (heightCm / 100)), 10.0, 90.0)
         if (impedance == null || age == null || sex == null) {
-            return Composition(bmi, null, null, null, null, null, null)
+            return Composition(bmi, null, null, null, null, null, null, null)
         }
         val m = Metrics(weightKg, heightCm, age.toDouble(), sex == Sex.FEMALE, impedance.toDouble())
         val fat = m.fatPct()
+        val bone = m.boneMass()
         return Composition(
             bmi = bmi,
             bodyFatPct = fat,
-            leanMassKg = weightKg * (1 - fat / 100),
-            boneMassKg = m.boneMass(),
+            leanMassKg = m.leanMass(fat, bone),
+            boneMassKg = bone,
             bodyWaterPct = m.waterPct(fat),
             visceralFat = m.visceralFat(),
             bmrKcal = m.bmr(),
+            musclePct = m.musclePct(),
         )
     }
 
@@ -54,6 +57,19 @@ object BodyComposition {
             var fat = (1.0 - ((lbmCoefficient() - const) * coefficient) / w) * 100
             if (fat > 63) fat = 75.0
             return clamp(fat, 5.0, 75.0)
+        }
+
+        /** Everything but fat and bone (what openScale and the Mi app call "muscle mass"). */
+        fun leanMass(fat: Double, bone: Double): Double {
+            var lean = w - fat / 100 * w - bone
+            if (female && lean >= 84) lean = 120.0 else if (!female && lean >= 93.5) lean = 120.0
+            return clamp(lean, 10.0, 120.0)
+        }
+
+        /** Skeletal muscle from height and impedance (Janssen 2000), as a share of body weight. */
+        fun musclePct(): Double {
+            val kg = 0.401 * h * h / imp + (if (female) 0.0 else 3.825) - 0.071 * age + 5.102
+            return clamp(kg / w * 100, 10.0, 60.0)
         }
 
         fun waterPct(fat: Double): Double {

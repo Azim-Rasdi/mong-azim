@@ -81,6 +81,7 @@ fun WeighCard(
             val parts = listOfNotNull(
                 c.bodyFatPct?.let { "Fat ${kg(it)}%" },
                 c.leanMassKg?.let { "Lean ${kg(it)} kg" },
+                c.musclePct?.let { "Muscle ${kg(it)}%" },
                 c.visceralFat?.let { "Visceral ${it.roundToInt()}" },
                 c.bmrKcal?.let { "BMR ${"%,d".format(it.roundToInt())}" },
             )

@@ -71,7 +71,7 @@ object BackupCodec {
         return ReadingDto(
             id, time.toString(), personId, weightKg, impedance,
             c.bmi, c.bodyFatPct, c.leanMassKg, c.boneMassKg, c.bodyWaterPct, c.visceralFat, c.bmrKcal,
-            hcStatus.name.lowercase(),
+            c.musclePct, hcStatus.name.lowercase(),
         )
     }
 
@@ -79,7 +79,7 @@ object BackupCodec {
         val t = OffsetDateTime.parse(time)
         return Reading(
             id, t.toInstant().toEpochMilli(), t.offset.totalSeconds, person, weightKg, impedanceOhm,
-            Composition(bmi, bodyFatPct, leanMassKg, boneMassKg, bodyWaterPct, visceralFat, bmrKcal),
+            Composition(bmi, bodyFatPct, leanMassKg, boneMassKg, bodyWaterPct, visceralFat, bmrKcal, musclePct),
             HcStatus.valueOf(healthConnect.uppercase()),
         )
     }
@@ -132,5 +132,6 @@ private data class ReadingDto(
     @SerialName("body_water_pct") val bodyWaterPct: Double? = null,
     @SerialName("visceral_fat") val visceralFat: Double? = null,
     @SerialName("bmr_kcal") val bmrKcal: Double? = null,
+    @SerialName("muscle_pct") val musclePct: Double? = null,
     @SerialName("health_connect") val healthConnect: String = "not_sent",
 )

@@ -9,11 +9,14 @@ enum class Sex { MALE, FEMALE }
 data class Composition(
     val bmi: Double?,
     val bodyFatPct: Double?,
+    /** Weight minus fat minus bone, as openScale shows it. */
     val leanMassKg: Double?,
     val boneMassKg: Double?,
     val bodyWaterPct: Double?,
     val visceralFat: Double?,
     val bmrKcal: Double?,
+    /** Skeletal muscle as a share of body weight. */
+    val musclePct: Double? = null,
 )
 
 /** A weight goal: from [startKg] on [startDate] to [goalKg] by [goalDate]. */

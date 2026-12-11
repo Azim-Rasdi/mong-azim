@@ -20,7 +20,7 @@ class HealthConnectWriterTest {
     private val bare = Reading("abc", t.toEpochMilli(), 8 * 3600, "me", 90.0, null,
         Composition(29.4, null, null, null, null, null, null), HcStatus.PENDING)
     private val full = bare.copy(impedance = 500,
-        composition = Composition(29.4, 30.0, 63.0, 3.2, 50.0, 12.0, 1779.0))
+        composition = Composition(29.4, 30.0, 59.8, 3.2, 50.0, 12.0, 1779.0, 34.0))
 
     @Test fun weightOnlyWithoutImpedance() {
         val records = recordsFor(bare)
@@ -39,6 +39,7 @@ class HealthConnectWriterTest {
             records.map { it::class },
         )
         assertEquals(30.0, (records[1] as BodyFatRecord).percentage.value, 1e-9)
+        // Health Connect's lean body mass is everything but fat (bone included): 90 × 70%.
         assertEquals(63.0, (records[2] as LeanBodyMassRecord).mass.inKilograms, 1e-9)
         assertEquals(3.2, (records[3] as BoneMassRecord).mass.inKilograms, 1e-9)
         assertEquals(1779.0, (records[4] as BasalMetabolicRateRecord).basalMetabolicRate.inKilocaloriesPerDay, 1e-6)
