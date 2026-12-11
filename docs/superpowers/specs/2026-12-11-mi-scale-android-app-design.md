@@ -25,6 +25,10 @@ Connect within seconds, every time, with no extra taps for the owner.
 - Write **the owner's** readings to Health Connect, once each (no duplicates).
 - Family members share the scale: their readings are kept in the app but
   **never** written to Health Connect.
+- A **dashboard** on the main screen for the scale side of the owner's
+  fitness tracking (see §8).
+- A **daily backup** file, overwritten each day, in a Google Drive folder, so
+  Claude can read it and update the owner's fitness tracker sheet (see §9).
 
 ## Non-goals
 
@@ -32,7 +36,8 @@ Connect within seconds, every time, with no extra taps for the owner.
   decision, 2026-12-11). No boot receivers, no background location, no
   battery-optimisation setup.
 - No cloud, no account, no server. No Play Store release.
-- No charts/analysis (Claude and other apps do that from Health Connect).
+- No nutrition or training views: those stay in the owner's existing
+  fitness dashboard (fed from the tracker sheet).
 - No other scale models. No iPhone. No reading of the scale's stored history.
 
 ## Anti-goals (a failure even if it "works")
@@ -132,14 +137,59 @@ Health Connect records.
 
 ### 7. Screens
 
-1. **Main**: big live weight; status line ("Step on the scale…",
-   "Measuring…", "Done"); result card (weight, fat %, muscle, water, BMR,
-   person, Health Connect ✅); last 5 readings.
+1. **Main**: weighing area on top — big live weight, status line ("Step on
+   the scale…", "Measuring…", "Done"), result card (weight, fat %, muscle,
+   water, visceral fat, BMR, person, Health Connect ✅) — and the dashboard
+   below it.
 2. **History**: all readings, change person, delete, export CSV.
-3. **Settings**: scale (scan & pick), people, Health Connect permission.
+3. **Settings**: scale (scan & pick), people, goal, backup folder + restore,
+   Health Connect permission.
 
 First run: Bluetooth/location permission → "Step on the scale" to pick it →
 add "Me" → grant Health Connect write permission.
+
+### 8. Dashboard (per person; the owner's by default)
+
+Uses the same definitions as the owner's existing fitness dashboard, so the
+two never disagree. One reading per day counts for trends: the **first
+reading of the day** (morning).
+
+| Card | Content |
+|---|---|
+| Headline | 7-day average weight; latest reading; weekly rate = 7-day average vs. the 7-day average a week earlier |
+| Goal | kg to goal; kg/week needed to reach it by the goal date; on track ✅ / behind ⚠️ |
+| Chart | morning weight dots, 7-day average line, straight goal path from start (date, kg) to goal (date, kg); range 1M / 3M / All |
+| Body | body fat %, visceral fat, lean mass and its change since the goal start date ("should hold steady while weight drops") |
+
+Goal settings per person: start date + start kg, goal kg, goal date
+(no defaults in code; entered on the phone). People without a goal see the
+headline, chart and body cards only.
+
+Visceral fat is computed with the same formula family and stored locally and
+in the backup; Health Connect has no visceral-fat type.
+
+### 9. Daily backup (overwrite mode)
+
+- In Settings the owner picks a folder once with the Android folder picker
+  (Storage Access Framework, persisted permission). Google Drive appears there
+  as a location, so the file goes straight into a Drive folder.
+- Once a day (WorkManager periodic job, runs without the app open) and after
+  every new reading, the app writes **`timbang-backup.csv`**, replacing the
+  previous file. No dated copies.
+- CSV, UTF-8, one row per reading, all people:
+  `time_local, time_utc, person, weight_kg, impedance_ohm, bmi, body_fat_pct,
+  lean_mass_kg, bone_mass_kg, body_water_pct, visceral_fat, bmr_kcal,
+  health_connect`. A second file **`timbang-settings.json`** (people, ranges,
+  goals, scale address) is overwritten the same way. Both stay on the owner's
+  Drive, never in the repo.
+- **Restore** in Settings reads both files back (new phone / reinstall); rows
+  already present are skipped.
+- Android Auto Backup (Google account) is also enabled for the app's database
+  as a second safety net.
+- Settings shows "Last backup: <time> ✅" or ⚠️ with the reason (folder
+  permission lost, Drive offline).
+- Claude reads `timbang-backup.csv` from Drive to update the fitness tracker
+  sheet, as it does today with openScale's backup.
 
 ## Build & delivery
 
@@ -161,6 +211,9 @@ weigh-in lands twice. openScale can stay installed.
 - Listen only while the app is open; the owner opens it before weighing.
 - Keep a local copy; write to Health Connect.
 - Family uses the scale.
+- Dashboard in the app, matching the existing fitness dashboard's measures.
+- Daily backup in overwrite mode; the backup file (not Health Connect) is how
+  readings reach the tracker sheet via Claude.
 
 ## Calls made by Claude (please check)
 
@@ -168,7 +221,10 @@ weigh-in lands twice. openScale can stay installed.
   to Health Connect.
 - Phone clock (not scale clock) is the reading time.
 - Body water written as mass (Health Connect has no body-water-% type).
-- Name "Timbang", min Android 9, no charts.
+- Name "Timbang", min Android 9.
+- First reading of the day is the "morning" reading for trends.
+- Backup as CSV + settings JSON (instead of a database zip), also written after
+  each new reading, not only daily.
 
 ## Left to the builder
 
