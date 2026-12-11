@@ -100,6 +100,23 @@ class RepositoryTest {
         assertEquals("00:11:22:33:44:55", repo.settings.scaleAddress.first())
     }
 
+    /** A 0.1.0 backup stored lean as weight − fat and had no muscle %: restore recalculates from weight and impedance. */
+    @Test fun restoreRecalculatesBodyComposition() = runBlocking {
+        val fresh = BodyComposition.compute(90.0, 500, 175.0, 37, Sex.MALE)
+        val old = repo.saveWeighIn(weighIn, me).let { r ->
+            r.copy(composition = r.composition.copy(leanMassKg = 63.0, musclePct = null), hcStatus = HcStatus.WRITTEN)
+        }
+        val family = old.copy(id = "family", personId = "kid", hcStatus = HcStatus.NOT_SENT)
+        val nobody = old.copy(id = "nobody", personId = null, hcStatus = HcStatus.NOT_SENT)
+        repo.delete(old.id)
+        repo.restore(Backup(backupTime = "x", scaleAddress = null, people = listOf(me, kid), readings = listOf(old, family, nobody)))
+        val byId = repo.readings().first().associateBy { it.id }
+        assertEquals(fresh, byId.getValue(old.id).composition)
+        assertEquals(HcStatus.WRITTEN, byId.getValue(old.id).hcStatus) // Health Connect state is kept as it was
+        assertEquals(BodyComposition.compute(90.0, 500, 140.0, 12, Sex.FEMALE), byId.getValue("family").composition)
+        assertEquals(BodyComposition.compute(90.0, 500, null, null, null), byId.getValue("nobody").composition)
+    }
+
     @Test fun onlyOneHealthConnectPerson() = runBlocking {
         repo.upsertPerson(me)
         repo.upsertPerson(kid.copy(sendsToHealthConnect = true))

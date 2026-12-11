@@ -2,6 +2,7 @@ package app.timbang.data
 
 import app.timbang.core.Backup
 import app.timbang.core.BodyComposition
+import app.timbang.core.Composition
 import app.timbang.core.HcStatus
 import app.timbang.core.Person
 import app.timbang.core.Reading
@@ -63,17 +64,22 @@ class Repository(
     }
 
     /** People are replaced by the backup's; readings already here are kept and not duplicated. */
+    /** Restores a backup. Body composition is recalculated, so files from older versions get today's formulas. */
     suspend fun restore(b: Backup) {
         dao.replacePeople(b.people.map(PersonEntity::from))
-        dao.insertReadingsIfAbsent(b.readings.map(ReadingEntity::from))
+        val people = b.people.associateBy { it.id }
+        val readings = b.readings.map { r -> r.copy(composition = compositionFor(r, r.personId?.let(people::get))) }
+        dao.insertReadingsIfAbsent(readings.map(ReadingEntity::from))
         if (b.scaleAddress != null) settings.setScaleAddress(b.scaleAddress)
     }
 
-    private fun forPerson(r: Reading, person: Person?): Reading {
+    private fun compositionFor(r: Reading, person: Person?): Composition {
         val localDate = Instant.ofEpochMilli(r.timeMillis).atZone(zone).toLocalDate()
-        val composition = BodyComposition.compute(
-            r.weightKg, r.impedance, person?.heightCm, person?.ageOn(localDate), person?.sex,
-        )
+        return BodyComposition.compute(r.weightKg, r.impedance, person?.heightCm, person?.ageOn(localDate), person?.sex)
+    }
+
+    private fun forPerson(r: Reading, person: Person?): Reading {
+        val composition = compositionFor(r, person)
         val status = when {
             person?.sendsToHealthConnect != true -> HcStatus.NOT_SENT
             r.hcStatus == HcStatus.WRITTEN && r.personId == person.id -> HcStatus.WRITTEN
