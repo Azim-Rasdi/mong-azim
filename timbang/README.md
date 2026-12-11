@@ -35,7 +35,7 @@ Updates install over the old version and keep your data, because every release i
    after that, weigh-ins within 10 kg of your latest weight are guessed to be yours. Turn on "Send to Health Connect" for yourself, and add a goal if you want one.
 5. **Health Connect:** allow Timbang to write weight and body composition.
 
-To have Claude or ChatGPT check the backup and give you a daily check-in, see [AI_PROMPTS.md](AI_PROMPTS.md).
+To have Claude or ChatGPT read the backup, schedule a daily check-in, build a dashboard and analyse your progress, see [AI_PROMPTS.md](AI_PROMPTS.md).
 
 Add family members in **Settings › People**. When a weight is within 10 kg of nobody's latest weigh-in,
 or of more than one person's, the app asks "Whose reading is X kg?". "Not you? Change" fixes a wrong guess.

@@ -166,12 +166,12 @@ private fun AiSection() {
     val clipboard = LocalClipboardManager.current
     var copied by remember { mutableStateOf<String?>(null) }
     Section("AI check-in") {
-        Small("Paste into Claude, ChatGPT or any AI. With its Google Drive connector it reads your backup; otherwise attach timbang-backup.json.")
+        Small("Paste into Claude, ChatGPT or any AI. Setup (once): tests the Google Drive connection, schedules a daily check-in and builds a dashboard where the AI can, then analyses your progress. Daily: the analysis on its own. Without Drive access, attach timbang-backup.json.")
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 8.dp)) {
-            OutlinedButton(onClick = { clipboard.setText(AnnotatedString(AiPrompts.CONNECTION_TEST)); copied = "Test prompt copied" }) {
-                Text("Copy test prompt")
+            Button(onClick = { clipboard.setText(AnnotatedString(AiPrompts.SETUP)); copied = "Setup prompt copied" }) {
+                Text("Copy setup prompt")
             }
-            Button(onClick = { clipboard.setText(AnnotatedString(AiPrompts.DAILY_CHECK_IN)); copied = "Daily check-in prompt copied" }) {
+            OutlinedButton(onClick = { clipboard.setText(AnnotatedString(AiPrompts.DAILY_CHECK_IN)); copied = "Daily check-in prompt copied" }) {
                 Text("Copy daily prompt")
             }
         }

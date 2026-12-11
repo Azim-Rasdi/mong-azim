@@ -1,45 +1,82 @@
 # Using Claude or ChatGPT with your Timbang backup
 
 Timbang writes one file, `timbang-backup.json`, to the Google Drive folder you chose in setup, and
-replaces it every day. An assistant with a **Google Drive connector** can read that file and give
-you the same numbers as the app's dashboard, plus a written check-in.
+replaces it every day. An AI with a **Google Drive connector** can read that file and give you the
+same numbers as the app's dashboard, plus a written check-in.
 
-The assistant only reads the file. Nothing it does changes the app or your data.
+The AI only reads the file. Nothing it does changes the app or your data.
 
-## 1. Connect Google Drive
+**In the app:** Settings › AI check-in has *Copy setup prompt* and *Copy daily prompt*.
 
-- **Claude** (claude.ai or the app): Settings › Connectors › Google Drive › Connect. For daily use,
-  make a **Project** called "Timbang" and paste prompt B below into the project's instructions.
-- **ChatGPT**: Settings › Apps & Connectors › Google Drive › Connect. For a daily check-in, paste
-  prompt B into a new chat and ask ChatGPT to run it every morning as a scheduled **Task**.
+## The workflow
+
+| Step | What the AI does | Needs |
+|---|---|---|
+| 1. Connect and test | Finds `timbang-backup.json` in Drive and checks it is recent | Google Drive connector |
+| 2. Daily check-in | Schedules prompt B to run every morning | Scheduled tasks (if the AI has them) |
+| 3. Dashboard | Builds a dashboard from the file | Artifacts, canvas or charts (if the AI has them) |
+| 4. Analyse | Runs prompt B now: today, goal, body composition, month | Nothing extra |
+
+Prompt A does all four in order, once. It stops at step 1 if it can't read the file, and skips
+step 2 or 3 if that AI can't do it, telling you what to do instead. Prompt B is the analysis on
+its own, for every day after.
+
+## Before you start: connect Google Drive
+
+- **Claude** (claude.ai or the app): Settings › Connectors › Google Drive › Connect. Best in a
+  **Project** called "Timbang": paste prompt B into the project's instructions, then run
+  prompt A in a chat in that project.
+- **ChatGPT**: Settings › Apps & Connectors › Google Drive › Connect, then run prompt A in a new
+  chat.
 
 Menu names change from time to time; look for "Connectors" or "Apps" in Settings.
-
-**In the app:** Settings › AI check-in has *Copy test prompt* and *Copy daily prompt* buttons.
 
 **Any other AI:** the prompts are plain text and work anywhere. If the AI can't reach Google
 Drive, download `timbang-backup.json` from Drive, attach it to the chat, then paste the prompt.
 
-## 2. Test the connection (prompt A)
+## Prompt A: set up (paste once)
 
-Paste this once. A good answer names the file, its backup time, and the latest weigh-in.
+Copy this **and prompt B below it** as one message. The app's *Copy setup prompt* button copies
+both together.
 
 ```text
+Set up my Timbang weight check-in. Do these four steps in order and report on each one.
+
+STEP 1 - CONNECT AND TEST
 Use the Google Drive connector to find the file named timbang-backup.json (if there is more
-than one, use the most recently modified). Read it and tell me:
-1. The file's Drive folder and last-modified time.
-2. Whether it is a Timbang backup: the top-level "app" field must be "Timbang".
-3. "backup_time", and how many hours ago that was. Over 36 hours old means the daily backup
-   has stopped: say so plainly.
-4. How many people and readings it holds, and the newest reading (time, person's name,
-   weight_kg).
-Don't analyse anything yet and don't change any file. If you can't find or read the file,
-tell me exactly what failed (connector not connected, file not found, no permission).
-If you have no Google Drive access at all, use the timbang-backup.json I attached instead,
-or ask me to attach it.
+than one, use the most recently modified). Read it and tell me: its Drive folder and
+last-modified time; whether the top-level "app" field is "Timbang"; "backup_time" and how many
+hours ago that was (over 36 hours means the daily backup has stopped: say so plainly); how many
+people and readings it holds; and the newest reading (time, person's name, weight_kg).
+If you have no Google Drive access, use the timbang-backup.json I attached, or ask me to attach
+it. If you can't find or read the file, tell me exactly what failed (connector not connected,
+file not found, no permission) and STOP here.
+
+STEP 2 - DAILY CHECK-IN
+If you can create scheduled or recurring tasks, and a scheduled run can still read Google
+Drive, create one that runs the DAILY CHECK-IN below every day at 9:00 am my local time, and
+tell me its name and how to change the time or stop it. If you can't, don't pretend you did:
+say so in one line, and tell me to paste the DAILY CHECK-IN into this chat (or into the
+project's instructions and type "check-in") each morning.
+
+STEP 3 - DASHBOARD
+If you can make an artifact, canvas or chart, build one dashboard from my readings (the person
+with health_connect = true) using the definitions in the DAILY CHECK-IN:
+- tiles: latest weight, 7-day average, weekly rate, % of goal done, kg to go;
+- chart: morning weights as dots, the 7-day average as a line, the goal path as a dashed line;
+- chart: body fat %, lean mass and muscle % over time;
+- table: month, average weight, change vs the previous month.
+Write the backup_time on it and say it is a snapshot: I'll ask "refresh the dashboard" for a
+new one. Keep it private, it holds names and weights. If you can't make one, say so in one
+line and skip it.
+
+STEP 4 - FIRST CHECK-IN
+Run the DAILY CHECK-IN below now.
+
+Never edit, move or share the file in any step.
 ```
 
-## 3. Daily check-in (prompt B)
+## Prompt B: daily check-in
 
 ```text
 You are my weight-loss check-in. Each time, read timbang-backup.json from my Google Drive with

@@ -5,23 +5,7 @@ package app.timbang.core
  * Settings copies them to the clipboard.
  */
 object AiPrompts {
-    /** Prompt A: find and check the backup file in Google Drive. */
-    val CONNECTION_TEST = """
-Use the Google Drive connector to find the file named timbang-backup.json (if there is more
-than one, use the most recently modified). Read it and tell me:
-1. The file's Drive folder and last-modified time.
-2. Whether it is a Timbang backup: the top-level "app" field must be "Timbang".
-3. "backup_time", and how many hours ago that was. Over 36 hours old means the daily backup
-   has stopped: say so plainly.
-4. How many people and readings it holds, and the newest reading (time, person's name,
-   weight_kg).
-Don't analyse anything yet and don't change any file. If you can't find or read the file,
-tell me exactly what failed (connector not connected, file not found, no permission).
-If you have no Google Drive access at all, use the timbang-backup.json I attached instead,
-or ask me to attach it.
-""".trimIndent()
-
-    /** Prompt B: the daily check-in. */
+    /** Prompt B: the daily check-in (step 4), also what step 2 schedules. */
     val DAILY_CHECK_IN = """
 You are my weight-loss check-in. Each time, read timbang-backup.json from my Google Drive with
 the Google Drive connector (the most recently modified copy). Never edit or move it. If you
@@ -62,4 +46,45 @@ ANSWER, SHORT
 Keep it under 200 words. Round weights to 0.1 kg. Body composition from a bathroom scale is an
 estimate: comment on trends over weeks, not single-day changes. Not medical advice.
 """.trimIndent()
+
+    /** Prompt A's four steps: connect and test, schedule, dashboard, first check-in. */
+    private val SETUP_STEPS = """
+Set up my Timbang weight check-in. Do these four steps in order and report on each one.
+
+STEP 1 - CONNECT AND TEST
+Use the Google Drive connector to find the file named timbang-backup.json (if there is more
+than one, use the most recently modified). Read it and tell me: its Drive folder and
+last-modified time; whether the top-level "app" field is "Timbang"; "backup_time" and how many
+hours ago that was (over 36 hours means the daily backup has stopped: say so plainly); how many
+people and readings it holds; and the newest reading (time, person's name, weight_kg).
+If you have no Google Drive access, use the timbang-backup.json I attached, or ask me to attach
+it. If you can't find or read the file, tell me exactly what failed (connector not connected,
+file not found, no permission) and STOP here.
+
+STEP 2 - DAILY CHECK-IN
+If you can create scheduled or recurring tasks, and a scheduled run can still read Google
+Drive, create one that runs the DAILY CHECK-IN below every day at 9:00 am my local time, and
+tell me its name and how to change the time or stop it. If you can't, don't pretend you did:
+say so in one line, and tell me to paste the DAILY CHECK-IN into this chat (or into the
+project's instructions and type "check-in") each morning.
+
+STEP 3 - DASHBOARD
+If you can make an artifact, canvas or chart, build one dashboard from my readings (the person
+with health_connect = true) using the definitions in the DAILY CHECK-IN:
+- tiles: latest weight, 7-day average, weekly rate, % of goal done, kg to go;
+- chart: morning weights as dots, the 7-day average as a line, the goal path as a dashed line;
+- chart: body fat %, lean mass and muscle % over time;
+- table: month, average weight, change vs the previous month.
+Write the backup_time on it and say it is a snapshot: I'll ask "refresh the dashboard" for a
+new one. Keep it private, it holds names and weights. If you can't make one, say so in one
+line and skip it.
+
+STEP 4 - FIRST CHECK-IN
+Run the DAILY CHECK-IN below now.
+
+Never edit, move or share the file in any step.
+""".trimIndent()
+
+    /** Prompt A as copied: the four steps followed by the daily check-in they refer to. */
+    val SETUP = SETUP_STEPS + "\n\n" + DAILY_CHECK_IN
 }

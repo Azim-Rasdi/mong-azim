@@ -12,7 +12,8 @@ class AiPromptsTest {
         Regex("```text\\n(.*?)\\n```", RegexOption.DOT_MATCHES_ALL).findAll(md).map { it.groupValues[1] }.toList()
     }
 
-    @Test fun connectionTestMatchesTheDoc() = assertEquals(blocks[0], AiPrompts.CONNECTION_TEST)
+    /** The setup prompt is the doc's four steps followed by the daily check-in it schedules. */
+    @Test fun setupMatchesTheDoc() = assertEquals(blocks[0] + "\n\n" + blocks[1], AiPrompts.SETUP)
 
     @Test fun dailyCheckInMatchesTheDoc() = assertEquals(blocks[1], AiPrompts.DAILY_CHECK_IN)
 }
