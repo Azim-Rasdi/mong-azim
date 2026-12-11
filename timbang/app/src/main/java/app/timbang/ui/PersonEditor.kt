@@ -30,31 +30,30 @@ import app.timbang.core.Sex
 import java.time.LocalDate
 import java.util.UUID
 
-/** Add or edit someone who uses the scale. Dates are typed as yyyy-mm-dd. */
+/** Add or edit someone who uses the scale. Dates are chosen from a calendar. */
 @Composable
 fun PersonEditor(initial: Person?, onSave: (Person) -> Unit, onDismiss: () -> Unit, defaultHealthConnect: Boolean = false) {
     var name by remember { mutableStateOf(initial?.name ?: "") }
     var sex by remember { mutableStateOf(initial?.sex) }
-    var birth by remember { mutableStateOf(initial?.birthDate?.toString() ?: "") }
+    var birth by remember { mutableStateOf(initial?.birthDate) }
     var height by remember { mutableStateOf(initial?.heightCm?.let { kg(it, 0) } ?: "") }
     var minKg by remember { mutableStateOf(initial?.minKg?.let { kg(it) } ?: "") }
     var maxKg by remember { mutableStateOf(initial?.maxKg?.let { kg(it) } ?: "") }
     var hc by remember { mutableStateOf(initial?.sendsToHealthConnect ?: defaultHealthConnect) }
     var goalOn by remember { mutableStateOf(initial?.goal != null) }
-    var gStart by remember { mutableStateOf(initial?.goal?.startDate?.toString() ?: LocalDate.now().toString()) }
+    var gStart by remember { mutableStateOf(initial?.goal?.startDate ?: LocalDate.now()) }
     var gStartKg by remember { mutableStateOf(initial?.goal?.startKg?.let { kg(it) } ?: "") }
     var gKg by remember { mutableStateOf(initial?.goal?.goalKg?.let { kg(it) } ?: "") }
-    var gDate by remember { mutableStateOf(initial?.goal?.goalDate?.toString() ?: "") }
+    var gDate by remember { mutableStateOf(initial?.goal?.goalDate) }
 
-    fun date(s: String) = runCatching { LocalDate.parse(s.trim()) }.getOrNull()
     fun num(s: String) = s.trim().replace(',', '.').toDoubleOrNull()
     val goal = if (goalOn) {
-        val a = date(gStart); val b = num(gStartKg); val c = num(gKg); val d = date(gDate)
+        val a = gStart; val b = num(gStartKg); val c = num(gKg); val d = gDate
         if (a != null && b != null && c != null && d != null && d.isAfter(a)) Goal(a, b, c, d) else null
     } else null
     val lo = num(minKg); val hi = num(maxKg)
     val valid = name.isNotBlank() && lo != null && hi != null && lo <= hi &&
-        (birth.isBlank() || date(birth) != null) && (height.isBlank() || num(height) != null) && (!goalOn || goal != null)
+        (height.isBlank() || num(height) != null) && (!goalOn || goal != null)
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -67,7 +66,10 @@ fun PersonEditor(initial: Person?, onSave: (Person) -> Unit, onDismiss: () -> Un
                     Spacer(Modifier.width(8.dp))
                     FilterChip(selected = sex == Sex.FEMALE, onClick = { sex = Sex.FEMALE }, label = { Text("Female") })
                 }
-                Field("Birth date (yyyy-mm-dd)", birth) { birth = it }
+                DateField(
+                    "Birth date", birth, { birth = it }, allowed = { !it.isAfter(LocalDate.now()) },
+                    clearable = true, initialShown = LocalDate.now().minusYears(30),
+                )
                 Field("Height (cm)", height, KeyboardType.Decimal) { height = it }
                 Small("Readings in this range are guessed to be this person's:")
                 Row {
@@ -85,12 +87,12 @@ fun PersonEditor(initial: Person?, onSave: (Person) -> Unit, onDismiss: () -> Un
                     Switch(checked = goalOn, onCheckedChange = { goalOn = it })
                 }
                 if (goalOn) {
-                    Field("Start date", gStart) { gStart = it }
+                    DateField("Start date", gStart, { if (it != null) gStart = it })
                     Field("Start kg", gStartKg, KeyboardType.Decimal) { gStartKg = it }
                     Field("Goal kg", gKg, KeyboardType.Decimal) { gKg = it }
-                    Field("Goal date", gDate) { gDate = it }
+                    DateField("Goal date", gDate, { gDate = it }, allowed = { s -> gStart.let { s.isAfter(it) } })
                 }
-                if (!valid) Small("Fill in a name and a weight range (from ≤ to); dates as yyyy-mm-dd.")
+                if (!valid) Small("Fill in a name and a weight range (from ≤ to); a goal needs both weights and a goal date after the start.")
             }
         },
         confirmButton = {
@@ -98,7 +100,7 @@ fun PersonEditor(initial: Person?, onSave: (Person) -> Unit, onDismiss: () -> Un
                 onSave(
                     Person(
                         id = initial?.id ?: UUID.randomUUID().toString(), name = name.trim(), sex = sex,
-                        birthDate = date(birth), heightCm = num(height), minKg = lo!!, maxKg = hi!!,
+                        birthDate = birth, heightCm = num(height), minKg = lo!!, maxKg = hi!!,
                         sendsToHealthConnect = hc, goal = goal,
                     ),
                 )

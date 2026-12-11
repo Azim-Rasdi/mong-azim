@@ -85,6 +85,9 @@ dependencies {
     testImplementation(libs.androidx.test.core)
     testImplementation(libs.kotlinx.coroutines.test)
     testImplementation(libs.work.testing)
+    testImplementation(platform(libs.compose.bom))
+    testImplementation(libs.compose.ui.test.junit4)
+    debugImplementation(libs.compose.ui.test.manifest)
     // Matches the SDK the tests run on (@Config(sdk = [35])) for Robolectric 4.14.
     robolectricRuntime("org.robolectric:android-all-instrumented:15-robolectric-12650502-i7")
 }
