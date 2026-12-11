@@ -15,6 +15,8 @@ The assistant only reads the file. Nothing it does changes the app or your data.
 
 Menu names change from time to time; look for "Connectors" or "Apps" in Settings.
 
+**In the app:** Settings › AI check-in has *Copy test prompt* and *Copy daily prompt* buttons.
+
 **Any other AI:** the prompts are plain text and work anywhere. If the AI can't reach Google
 Drive, download `timbang-backup.json` from Drive, attach it to the chat, then paste the prompt.
 

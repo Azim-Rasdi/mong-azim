@@ -15,4 +15,8 @@ dependencies {
     testRuntimeOnly(libs.junit5.launcher)
 }
 
-tasks.test { useJUnitPlatform() }
+tasks.test {
+    useJUnitPlatform()
+    // AiPromptsTest compares the app's prompts with the doc: re-run when the doc changes.
+    inputs.file(rootProject.file("AI_PROMPTS.md"))
+}

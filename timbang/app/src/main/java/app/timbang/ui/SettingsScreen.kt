@@ -25,7 +25,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.ui.Modifier
+import app.timbang.core.AiPrompts
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -113,6 +118,8 @@ fun SettingsScreen(state: UiState, vm: MainViewModel) {
             }
         }
 
+        AiSection()
+
         Section("Health Connect") {
             when {
                 !hc.isAvailable() -> {
@@ -148,5 +155,25 @@ fun SettingsScreen(state: UiState, vm: MainViewModel) {
             confirmButton = { TextButton(onClick = { vm.setScaleAddress(null); forgetting = false }) { Text("Forget") } },
             dismissButton = { TextButton(onClick = { forgetting = false }) { Text("Cancel") } },
         )
+    }
+}
+
+/** Copies the AI prompts (AI_PROMPTS.md) for pasting into Claude, ChatGPT or any AI. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun AiSection() {
+    val clipboard = LocalClipboardManager.current
+    var copied by remember { mutableStateOf<String?>(null) }
+    Section("AI check-in") {
+        Small("Paste into Claude, ChatGPT or any AI. With its Google Drive connector it reads your backup; otherwise attach timbang-backup.json.")
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 8.dp)) {
+            OutlinedButton(onClick = { clipboard.setText(AnnotatedString(AiPrompts.CONNECTION_TEST)); copied = "Test prompt copied" }) {
+                Text("Copy test prompt")
+            }
+            Button(onClick = { clipboard.setText(AnnotatedString(AiPrompts.DAILY_CHECK_IN)); copied = "Daily check-in prompt copied" }) {
+                Text("Copy daily prompt")
+            }
+        }
+        copied?.let { Small("✅ $it. Paste it into your AI chat.") }
     }
 }
