@@ -26,16 +26,17 @@ fun MonthlyTable(rows: List<MonthRow>, goalStart: LocalDate?) {
             return@Section
         }
         val headers = listOf("Month", "Avg", "Change", "Target", "Fat", "Lean", "Days")
-        val weights = listOf(1.5f, 1f, 1f, 1.2f, 0.9f, 0.9f, 0.9f)
+        val weights = listOf(1.45f, 0.9f, 1.15f, 1.2f, 0.8f, 0.9f, 1f)
         @Composable
         fun cells(values: List<String>, bold: Boolean = false, colors: List<Color?> = emptyList()) {
             Row(Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
                 values.forEachIndexed { i, v ->
                     Text(
-                        v, Modifier.weight(weights[i]), fontSize = 12.sp,
+                        v, Modifier.weight(weights[i]).padding(start = if (i == 0) 0.dp else 4.dp), fontSize = 12.sp,
                         fontWeight = if (bold) FontWeight.SemiBold else FontWeight.Normal,
                         color = colors.getOrNull(i) ?: if (bold) Muted else Color.Unspecified,
                         textAlign = if (i == 0) TextAlign.Start else TextAlign.End,
+                        maxLines = if (bold) 1 else 2, softWrap = !bold,
                     )
                 }
             }
