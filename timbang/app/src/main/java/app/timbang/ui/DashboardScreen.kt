@@ -64,6 +64,7 @@ fun DashboardScreen(state: UiState, today: LocalDate, vm: MainViewModel) {
         BodyCard(d.latest, d.firstWithComposition, d.person?.goal?.startDate)
         MonthlyTable(d.monthly, d.person?.goal?.startDate)
         BackupLine(state)
+        AppFooter()
     }
 }
 

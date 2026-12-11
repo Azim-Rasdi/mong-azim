@@ -25,42 +25,35 @@ fun MonthlyTable(rows: List<MonthRow>, goalStart: LocalDate?) {
             Text("Monthly rows appear after the first reading.", color = Muted, fontSize = 13.sp)
             return@Section
         }
-        val headers = listOf("Month", "Avg", "Change", "Target", "Fat", "Lean", "Days")
-        val weights = listOf(1.45f, 0.9f, 1.15f, 1.2f, 0.8f, 0.9f, 1f)
+        val weights = listOf(1.6f, 1f, 1f)
         @Composable
-        fun cells(values: List<String>, bold: Boolean = false, colors: List<Color?> = emptyList()) {
+        fun cells(values: List<String>, bold: Boolean = false) {
             Row(Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
                 values.forEachIndexed { i, v ->
                     Text(
-                        v, Modifier.weight(weights[i]).padding(start = if (i == 0) 0.dp else 4.dp), fontSize = 12.sp,
+                        v, Modifier.weight(weights[i]), fontSize = 13.sp,
                         fontWeight = if (bold) FontWeight.SemiBold else FontWeight.Normal,
-                        color = colors.getOrNull(i) ?: if (bold) Muted else Color.Unspecified,
+                        color = if (bold) Muted else Color.Unspecified,
                         textAlign = if (i == 0) TextAlign.Start else TextAlign.End,
-                        maxLines = if (bold) 1 else 2, softWrap = !bold,
+                        maxLines = 1,
                     )
                 }
             }
         }
-        cells(headers, bold = true)
+        cells(listOf("Month", "Avg kg", "Change"), bold = true)
         rows.forEach { r ->
             HorizontalDivider(color = Color(0x11000000))
-            val name = r.month.month.getDisplayName(TextStyle.SHORT, Locale.ENGLISH)
+            val name = r.month.month.getDisplayName(TextStyle.SHORT, Locale.ENGLISH) +
+                if (r.month.year != YearMonth.now().year) " " + (r.month.year % 100).toString().padStart(2, '0') else ""
             val label = when {
-                r.soFar -> "$name so far"
+                r.soFar -> "$name*"
                 goalStart != null && goalStart.dayOfMonth > 1 && YearMonth.from(goalStart) == r.month -> "$name from ${ordinal(goalStart.dayOfMonth)}"
                 else -> name
             }
-            val mark = when (r.onTarget) { true -> " ✓"; false -> " ⚠"; null -> "" }
-            cells(
-                listOf(
-                    label, kg(r.avgKg), signed(r.changeKg), r.targetKg?.let { kg(it) + mark } ?: "–",
-                    kg(r.avgFatPct), kg(r.avgLeanKg), "${r.daysWeighed}/${r.daysInMonth}",
-                ),
-                colors = listOf(null, null, null, when (r.onTarget) { true -> Good; false -> Orange; null -> null }),
-            )
+            cells(listOf(label, kg(r.avgKg), signed(r.changeKg)))
         }
         Text(
-            "Change and ✓/⚠ use the 7-day average at month end. Target is the goal path at month end.",
+            "Change uses the 7-day average at month end." + if (rows.any { it.soFar }) " * = month so far." else "",
             fontSize = 11.sp, color = Muted, modifier = Modifier.padding(top = 8.dp),
         )
     }

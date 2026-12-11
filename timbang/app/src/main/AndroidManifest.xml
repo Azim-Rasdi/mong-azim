@@ -13,6 +13,8 @@
         android:usesPermissionFlags="neverForLocation"
         tools:targetApi="s" />
     <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
+    <!-- Only to ask GitHub whether a newer Timbang release is out. -->
+    <uses-permission android:name="android.permission.INTERNET" />
 
     <!-- Health Connect: write only, the owner's readings. -->
     <uses-permission android:name="android.permission.health.WRITE_WEIGHT" />

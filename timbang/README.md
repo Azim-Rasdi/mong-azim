@@ -10,7 +10,7 @@ step on the scale, and Timbang:
 - shows a dashboard: 7-day average, weekly rate, goal progress, trend chart, body composition, monthly table,
 - backs everything up once a day to **one file**, `timbang-backup.json`, in a folder you choose (Google Drive works).
 
-No account, no server, no ads.
+No account, no server, no ads. The only thing it fetches from the internet is the public list of Timbang releases on GitHub, to say at the bottom of the screen when a newer version is out. It sends none of your data.
 
 ## Install
 

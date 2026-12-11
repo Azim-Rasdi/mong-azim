@@ -138,6 +138,7 @@ fun SettingsScreen(state: UiState, vm: MainViewModel) {
         }
 
         message?.let { Small(it) }
+        AppFooter()
     }
 
     if (adding || editing != null) {
