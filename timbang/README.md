@@ -1,0 +1,71 @@
+# Timbang
+
+A small Android app for the **Xiaomi Mi Body Composition Scale 2**. Open the app,
+step on the scale, and Timbang:
+
+- reads the weight and impedance the scale broadcasts over Bluetooth (only while the app is open),
+- works out body composition (body fat, lean mass, bone, water, visceral fat, BMR),
+- keeps every reading on the phone,
+- writes **the owner's** readings to **Health Connect** (family members' readings stay on the phone),
+- shows a dashboard: 7-day average, weekly rate, goal progress, trend chart, body composition, monthly table,
+- backs everything up once a day to **one file**, `timbang-backup.json`, in a folder you choose (Google Drive works).
+
+No account, no server, no ads.
+
+## Install
+
+1. On the phone, open the repository's **Releases** page and download the latest `timbang-<version>.apk`.
+2. Open it. Android asks to allow installs from your browser or Files app: allow it for that app.
+3. Optional: add the repository to [Obtainium](https://github.com/ImranR98/Obtainium) to get updates automatically.
+
+Updates install over the old version and keep your data, because every release is signed with the same key.
+
+## First run
+
+1. **Allow Bluetooth.** Timbang only listens to the scale; it doesn't use your location.
+2. **Step on the scale** barefoot until the number stops flashing. Timbang registers that scale's address
+   and from then on listens only to it. If two scales are nearby, it asks which one is yours.
+   (The scale doesn't pair with the phone. It only broadcasts, so "registering" means remembering its address.)
+3. **Add yourself:** name, sex, birth date, height and a weight range. Readings inside your range are
+   guessed to be yours. Turn on "Send to Health Connect" for yourself, and add a goal if you want one.
+4. **Health Connect:** allow Timbang to write weight and body composition.
+5. **Backup folder:** choose a folder, for example in Google Drive. You can skip this and do it later in Settings.
+
+Add family members in **Settings › People** with their own weight ranges. When a weight fits nobody's range,
+or more than one range, the app asks "Whose reading is X kg?". "Not you? Change" fixes a wrong guess.
+
+## Every day
+
+Open Timbang, wait for **Listening**, then step on the scale. The screen stays on while the dashboard is open.
+The reading is saved, sent to Health Connect if it's yours, and backed up.
+
+Step on barefoot: with socks or shoes the scale can't measure impedance, and only the weight is saved.
+
+## If you also use openScale or Zepp Life
+
+Turn off **openScale's** (or Zepp Life's) Health Connect sync, so the same weigh-in isn't written twice.
+
+## Backup and restore
+
+- One file, `timbang-backup.json`, is written to the chosen folder once a day and after every reading.
+  It **replaces** the previous file; no dated copies pile up.
+- It holds the settings, people and every reading (JSON, UTF-8, readings oldest first).
+- **Settings › Restore from backup…** reads it back on a new phone or after reinstalling.
+  Readings already on the phone are skipped.
+- Android's own Google backup also covers the app's data.
+
+Claude can read `timbang-backup.json` from Google Drive to update a fitness tracker sheet.
+
+## Building
+
+```bash
+cd timbang
+./gradlew :core:test                 # body composition, parsing, dashboard maths (plain JVM)
+./gradlew :app:testDebugUnitTest     # storage, backup, Health Connect mapping (Robolectric)
+./gradlew :app:assembleDebug
+```
+
+`:app` needs an Android SDK (`ANDROID_HOME`). Releases are built by GitHub Actions when a
+`timbang-v*` tag is pushed, signed with a key kept in the repository's Actions secrets.
+
+Body composition formulas: see [THIRD_PARTY.md](THIRD_PARTY.md).

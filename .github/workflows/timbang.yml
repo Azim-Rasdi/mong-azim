@@ -29,3 +29,43 @@ jobs:
         with:
           name: timbang-debug-apk
           path: timbang/app/build/outputs/apk/debug/*.apk
+
+  # On a timbang-v* tag: build the APK signed with the release key from repo secrets and publish it.
+  release:
+    if: startsWith(github.ref, 'refs/tags/timbang-v')
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    defaults:
+      run:
+        working-directory: timbang
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Build signed APK
+        env:
+          TIMBANG_KEYSTORE_B64: ${{ secrets.TIMBANG_KEYSTORE_B64 }}
+          TIMBANG_KEYSTORE_PASSWORD: ${{ secrets.TIMBANG_KEYSTORE_PASSWORD }}
+          TIMBANG_KEY_ALIAS: ${{ secrets.TIMBANG_KEY_ALIAS }}
+          TIMBANG_KEY_PASSWORD: ${{ secrets.TIMBANG_KEY_PASSWORD }}
+        run: |
+          test -n "$TIMBANG_KEYSTORE_B64" || { echo "Release key secrets are missing"; exit 1; }
+          export TIMBANG_KEYSTORE_FILE="$RUNNER_TEMP/release.jks"
+          echo "$TIMBANG_KEYSTORE_B64" | base64 -d > "$TIMBANG_KEYSTORE_FILE"
+          version="${GITHUB_REF_NAME#timbang-v}"
+          ./gradlew :app:assembleRelease -PversionName="$version" -PversionCode="$GITHUB_RUN_NUMBER"
+          cp app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/timbang-$version.apk"
+          rm -f "$TIMBANG_KEYSTORE_FILE"
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version="${GITHUB_REF_NAME#timbang-v}"
+          gh release create "$GITHUB_REF_NAME" "$RUNNER_TEMP/timbang-$version.apk" \
+            --title "Timbang $version" \
+            --notes "Install: download timbang-$version.apk on the phone and open it. See timbang/README.md."
