@@ -66,6 +66,11 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           version="${GITHUB_REF_NAME#timbang-v}"
-          gh release create "$GITHUB_REF_NAME" "$RUNNER_TEMP/timbang-$version.apk" \
-            --title "Timbang $version" \
-            --notes "Install: download timbang-$version.apk on the phone and open it. See timbang/README.md."
+          apk="$RUNNER_TEMP/timbang-$version.apk"
+          # The release may already exist (created on github.com, which also creates the tag): just attach the APK.
+          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" "$apk" --clobber
+          else
+            gh release create "$GITHUB_REF_NAME" "$apk" --title "Timbang $version" \
+              --notes "Install: download timbang-$version.apk on the phone and open it. See timbang/README.md."
+          fi
