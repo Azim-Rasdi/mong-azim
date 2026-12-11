@@ -49,6 +49,7 @@ class MainActivity : ComponentActivity() {
                     packets = scanner::listen,
                     syncHealthConnect = hc::syncPending,
                     backupNow = { BackupWorker.backupNow(app) },
+                    backupAndCheck = { Graph.backups(app).backup() },
                     deleteFromHealthConnect = hc::deleteFor,
                 )
             }

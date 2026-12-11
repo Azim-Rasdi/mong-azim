@@ -72,11 +72,14 @@ class MainViewModelTest {
 
     @After fun tearDown() { scope.cancel(); db.close(); tmp.deleteRecursively() }
 
+    private var checked: Result<Unit> = Result.success(Unit)
+
     private fun viewModel() = MainViewModel(
         repo = repo,
         packets = { a -> assertEquals(address, a); scale },
         syncHealthConnect = { syncs.incrementAndGet() },
         backupNow = { backups.incrementAndGet() },
+        backupAndCheck = { checked },
     )
 
     /** A stable packet with impedance, as the scale sends at the end of a weigh-in. */
@@ -147,6 +150,18 @@ class MainViewModelTest {
 
         scale.emit(stable(89.6, minute = 9)) // a real new weigh-in is still saved
         newReadings(atLeast = 2)
+    }
+
+    @Test fun choosingBackupFolderSavesItAndReportsTheCheck(): Unit = runBlocking {
+        val vm = viewModel()
+        val results = kotlinx.coroutines.channels.Channel<Result<Unit>>(2)
+        vm.chooseBackupFolder("content://tree/drive") { results.trySend(it) }
+        assertTrue(withTimeout(5_000) { results.receive() }.isSuccess)
+        assertEquals("content://tree/drive", repo.settings.backupTreeUri.first())
+
+        checked = Result.failure(IllegalStateException("nope"))
+        vm.chooseBackupFolder("content://tree/other") { results.trySend(it) }
+        assertEquals("nope", withTimeout(5_000) { results.receive() }.exceptionOrNull()?.message)
     }
 
     @Test fun moreThanTenKgFromEveryoneAsks(): Unit = runBlocking {

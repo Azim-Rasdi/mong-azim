@@ -80,6 +80,8 @@ class MainViewModel(
     private val packets: (address: String) -> kotlinx.coroutines.flow.Flow<MiScalePacket>,
     private val syncHealthConnect: suspend () -> Unit,
     private val backupNow: () -> Unit,
+    /** Backs up straight away and checks the file reads back; used when the folder is first chosen. */
+    private val backupAndCheck: suspend () -> Result<Unit> = { Result.success(Unit) },
     private val deleteFromHealthConnect: suspend (readingId: String) -> Unit = {},
     private val clock: () -> Long = System::currentTimeMillis,
     private val zone: ZoneId = ZoneId.systemDefault(),
@@ -237,6 +239,15 @@ class MainViewModel(
 
     fun setScaleAddress(address: String?) {
         viewModelScope.launch(work) { repo.settings.setScaleAddress(address) }
+    }
+
+    /** Saves the chosen folder, backs up into it at once and reports whether the file checked out. */
+    fun chooseBackupFolder(treeUri: String, onResult: (Result<Unit>) -> Unit) {
+        viewModelScope.launch(work) {
+            repo.settings.setBackupTreeUri(treeUri)
+            val result = runCatching { backupAndCheck().getOrThrow() }
+            onResult(result) // Compose state may be set from here; no need to hop to the main thread
+        }
     }
 
     fun setBackupFolder(treeUri: String) {

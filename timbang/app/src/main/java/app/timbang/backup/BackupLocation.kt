@@ -6,6 +6,16 @@ import android.net.Uri
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.documentfile.provider.DocumentFile
 
+/** Name of the folder backups go in, made inside whatever folder is picked. */
+const val SUBFOLDER = "Timbang"
+
+/**
+ * Whether backups go in a [SUBFOLDER] inside the picked folder: not when the picked folder is already
+ * called that, or already holds a backup (folders picked in 0.1.x keep working as they are).
+ */
+fun useTimbangSubfolder(pickedName: String?, hasBackupFile: Boolean): Boolean =
+    !hasBackupFile && !SUBFOLDER.equals(pickedName, ignoreCase = true)
+
 /** The backup folder the owner picks once (Storage Access Framework; Google Drive appears there). */
 object BackupLocation {
     /** Launch with `null`; the result is the chosen folder's tree URI, or null if cancelled. */
@@ -23,7 +33,10 @@ object BackupLocation {
         val uri = Uri.parse(treeUri)
         val granted = context.contentResolver.persistedUriPermissions.any { it.uri == uri && it.isWritePermission }
         if (!granted) return null
-        val dir = DocumentFile.fromTreeUri(context, uri)?.takeIf { it.isDirectory && it.canWrite() } ?: return null
+        val picked = DocumentFile.fromTreeUri(context, uri)?.takeIf { it.isDirectory && it.canWrite() } ?: return null
+        val dir = if (useTimbangSubfolder(picked.name, picked.findFile(BackupService.FILE_NAME) != null)) {
+            picked.findFile(SUBFOLDER)?.takeIf { it.isDirectory } ?: picked.createDirectory(SUBFOLDER) ?: return null
+        } else picked
         return SafBackupFolder(context, dir)
     }
 
@@ -38,4 +51,7 @@ private class SafBackupFolder(private val context: Context, private val dir: Doc
         // "wt" truncates, so the one file is replaced rather than appended to.
         context.contentResolver.openOutputStream(file.uri, "wt")?.use { it.write(bytes) } ?: error("Can't write $name")
     }
+
+    override fun read(name: String): ByteArray? =
+        dir.findFile(name)?.let { f -> context.contentResolver.openInputStream(f.uri)?.use { it.readBytes() } }
 }

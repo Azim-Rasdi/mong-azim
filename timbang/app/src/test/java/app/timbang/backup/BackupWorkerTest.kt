@@ -29,6 +29,7 @@ import java.time.LocalDateTime
 /** A plain directory standing in for the chosen Drive folder. */
 private class DirBackupFolder(val dir: File) : BackupFolder {
     override fun overwrite(name: String, bytes: ByteArray) = File(dir, name).writeBytes(bytes)
+    override fun read(name: String): ByteArray? = File(dir, name).takeIf { it.exists() }?.readBytes()
 }
 
 @RunWith(RobolectricTestRunner::class)
@@ -81,6 +82,20 @@ class BackupWorkerTest {
         assertTrue(service(open = { null }).backup().isFailure) // permission lost
         assertTrue(repo.settings.lastBackupError.first()!!.contains("folder", ignoreCase = true))
         assertTrue(folder.listFiles()!!.isEmpty())
+    }
+
+    /** Drive can accept a write and keep nothing (or a stale copy); each backup is read back to be sure. */
+    @Test fun backupThatDoesNotReadBackIsAFailure() = runBlocking {
+        repo.upsertPerson(me)
+        repo.settings.setBackupTreeUri("content://tree/drive")
+        val dropsWrites = object : BackupFolder {
+            override fun overwrite(name: String, bytes: ByteArray) {}
+            override fun read(name: String): ByteArray? = """{"app": "Timbang", "people": [], "readings": []}""".toByteArray()
+        }
+        val result = service { dropsWrites }.backup()
+        assertTrue(result.isFailure)
+        assertEquals("The backup file didn't read back the same; check the folder and try again", repo.settings.lastBackupError.first())
+        assertNull(repo.settings.lastBackupMillis.first())
     }
 
     @Test fun restoreAddsOnlyNewReadings() = runBlocking {

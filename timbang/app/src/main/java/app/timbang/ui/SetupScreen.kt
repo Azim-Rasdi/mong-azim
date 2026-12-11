@@ -151,17 +151,35 @@ private fun HealthStep(onNext: () -> Unit) {
 @Composable
 private fun BackupStep(vm: MainViewModel, onNext: () -> Unit) {
     val context = LocalContext.current
+    // "checking", "ok" or an error message; null before a folder is chosen.
+    var status by rememberSaveable { mutableStateOf<String?>(null) }
     val launcher = rememberLauncherForActivityResult(BackupLocation.pick) { uri: Uri? ->
         if (uri != null) {
             BackupLocation.remember(context, uri)
-            vm.setBackupFolder(uri.toString())
+            status = "checking"
+            vm.chooseBackupFolder(uri.toString()) { r ->
+                status = r.exceptionOrNull()?.let { it.message ?: "Backup failed" } ?: "ok"
+            }
         }
-        onNext()
     }
-    Text("Daily backup", fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
-    Text("Pick a folder (Google Drive works). Timbang keeps one file there, timbang-backup.json, replaced each day.")
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Button(onClick = { launcher.launch(null) }) { Text("Choose folder") }
-        OutlinedButton(onClick = onNext) { Text("Skip") }
+    Text("Daily backup to Google Drive", fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
+    when (status) {
+        null -> {
+            Text("Tap below, open Google Drive (☰ › Drive), go to My Drive and tap \"Use this folder\". " +
+                "Timbang makes a ${app.timbang.backup.SUBFOLDER} folder there with one file, timbang-backup.json, replaced each day.")
+            Button(onClick = { launcher.launch(null) }) { Text("Choose Google Drive") }
+        }
+        "checking" -> Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            CircularProgressIndicator(Modifier.padding(2.dp))
+            Text("Writing the first backup and reading it back…")
+        }
+        "ok" -> {
+            Text("✅ Backup saved and checked: ${app.timbang.backup.SUBFOLDER}/timbang-backup.json. It updates every day.")
+            Button(onClick = onNext) { Text("Done") }
+        }
+        else -> {
+            Text("⚠ $status")
+            Button(onClick = { launcher.launch(null) }) { Text("Choose again") }
+        }
     }
 }

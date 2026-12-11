@@ -29,7 +29,11 @@ Updates install over the old version and keep your data, because every release i
 3. **Add yourself:** name, sex, birth date and height. On your first weigh-in the app asks whose it is;
    after that, weigh-ins within 10 kg of your latest weight are guessed to be yours. Turn on "Send to Health Connect" for yourself, and add a goal if you want one.
 4. **Health Connect:** allow Timbang to write weight and body composition.
-5. **Backup folder:** choose a folder, for example in Google Drive. You can skip this and do it later in Settings.
+5. **Backup:** tap *Choose Google Drive*, open Drive › My Drive and tap *Use this folder*. Timbang makes a
+   `Timbang` folder there, writes `timbang-backup.json` and reads it back to confirm. It is replaced every day.
+   (If the folder you pick already holds `timbang-backup.json`, Timbang keeps using it as it is.)
+
+To have Claude or ChatGPT check the backup and give you a daily check-in, see [AI_PROMPTS.md](AI_PROMPTS.md).
 
 Add family members in **Settings › People**. When a weight is within 10 kg of nobody's latest weigh-in,
 or of more than one person's, the app asks "Whose reading is X kg?". "Not you? Change" fixes a wrong guess.
