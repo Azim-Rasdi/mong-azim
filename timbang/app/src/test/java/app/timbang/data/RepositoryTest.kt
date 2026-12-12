@@ -6,6 +6,7 @@ import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import app.timbang.core.Backup
 import app.timbang.core.BodyComposition
+import app.timbang.core.HcImport
 import app.timbang.core.HcStatus
 import app.timbang.core.Person
 import app.timbang.core.Sex
@@ -130,5 +131,37 @@ class RepositoryTest {
         val byId = repo.people().first().associateBy { it.id }
         assertEquals(false, byId.getValue("me").sendsToHealthConnect)
         assertEquals(true, byId.getValue("kid").sendsToHealthConnect)
+    }
+
+    private val hcWeight = HcImport.Weight("w1", now - 86_400_000L, 8 * 3600, 91.0)
+    private val hcFat = HcImport.Extras(bodyFatPct = listOf(HcImport.Value(now - 86_400_000L, 30.0)))
+
+    @Test fun importFromHealthConnectAddsTheOwnersReadingsOnce() = runBlocking {
+        repo.upsertPerson(me); repo.upsertPerson(kid)
+        assertEquals(1, repo.importFromHealthConnect(listOf(hcWeight), hcFat))
+        assertEquals(0, repo.importFromHealthConnect(listOf(hcWeight), hcFat))
+        val r = repo.readings().first().single()
+        assertEquals("me", r.personId)
+        assertEquals(HcStatus.IMPORTED, r.hcStatus)
+        assertEquals(30.0, r.composition.bodyFatPct!!, 1e-9)
+        assertEquals(emptyList<Any>(), repo.pendingHc()) // never written back
+    }
+
+    @Test fun importedReadingKeepsItsBodyFatWhenMovedOrRestored() = runBlocking {
+        repo.upsertPerson(me); repo.upsertPerson(kid)
+        repo.importFromHealthConnect(listOf(hcWeight), hcFat)
+        val id = repo.readings().first().single().id
+        repo.assign(id, "kid")
+        repo.assign(id, "me")
+        var r = repo.readings().first().single()
+        assertEquals(30.0, r.composition.bodyFatPct!!, 1e-9)
+        assertEquals(HcStatus.IMPORTED, r.hcStatus)
+        assertEquals(emptyList<Any>(), repo.pendingHc())
+        val backup = repo.snapshot()
+        repo.delete(id)
+        repo.restore(backup)
+        r = repo.readings().first().single()
+        assertEquals(30.0, r.composition.bodyFatPct!!, 1e-9)
+        assertEquals(HcStatus.IMPORTED, r.hcStatus)
     }
 }

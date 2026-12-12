@@ -3,6 +3,7 @@ package app.timbang.data
 import app.timbang.core.Backup
 import app.timbang.core.BodyComposition
 import app.timbang.core.Composition
+import app.timbang.core.HcImport
 import app.timbang.core.HcStatus
 import app.timbang.core.Person
 import app.timbang.core.Reading
@@ -51,6 +52,14 @@ class Repository(
     /** Readings still to be written to Health Connect (new or failed before). */
     suspend fun pendingHc(): List<Reading> = dao.pendingHc().map { it.toReading() }
 
+    /** Adds weigh-ins other apps wrote to Health Connect, for the owner; returns how many were new. */
+    suspend fun importFromHealthConnect(weights: List<HcImport.Weight>, extras: HcImport.Extras): Int {
+        val owner = dao.allPeople().map { it.toPerson() }.firstOrNull { it.sendsToHealthConnect }
+        val new = HcImport.plan(weights, extras, dao.allReadings().map { it.toReading() }, owner)
+        dao.insertReadingsIfAbsent(new.map(ReadingEntity::from))
+        return new.size
+    }
+
     suspend fun upsertPerson(p: Person) = dao.upsertPerson(PersonEntity.from(p))
 
     suspend fun snapshot(): Backup {
@@ -78,12 +87,15 @@ class Repository(
 
     private fun compositionFor(r: Reading, person: Person?): Composition {
         val localDate = Instant.ofEpochMilli(r.timeMillis).atZone(zone).toLocalDate()
-        return BodyComposition.compute(r.weightKg, r.impedance, person?.heightCm, person?.ageOn(localDate), person?.sex)
+        val computed = BodyComposition.compute(r.weightKg, r.impedance, person?.heightCm, person?.ageOn(localDate), person?.sex)
+        // Imported readings carry the other app's body composition: only the BMI depends on who it is.
+        return if (r.hcStatus == HcStatus.IMPORTED) r.composition.copy(bmi = computed.bmi) else computed
     }
 
     private fun forPerson(r: Reading, person: Person?): Reading {
         val composition = compositionFor(r, person)
         val status = when {
+            r.hcStatus == HcStatus.IMPORTED -> HcStatus.IMPORTED // already in Health Connect
             person?.sendsToHealthConnect != true -> HcStatus.NOT_SENT
             r.hcStatus == HcStatus.WRITTEN && r.personId == person.id -> HcStatus.WRITTEN
             else -> HcStatus.PENDING

@@ -60,6 +60,18 @@ fun SettingsScreen(state: UiState, vm: MainViewModel) {
         hcRefresh++
         vm.syncNow()
     }
+    var importing by remember { mutableStateOf(false) }
+    val importLauncher = rememberLauncherForActivityResult(PermissionController.createRequestPermissionResultContract()) {
+        importing = true
+        scope.launch {
+            val n = withContext(Dispatchers.IO) { runCatching { hc.importFromOtherApps() } }
+            importing = false
+            message = n.fold(
+                { when (it) { null -> "Import needs permission to read weight from Health Connect."; 0 -> "Nothing new in Health Connect."; else -> "Imported $it readings from Health Connect." } },
+                { "Import failed: ${it.message}" },
+            )
+        }
+    }
     val restoreLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
         if (uri == null) return@rememberLauncherForActivityResult
         scope.launch {
@@ -135,6 +147,12 @@ fun SettingsScreen(state: UiState, vm: MainViewModel) {
                 }
             }
             Small("Turn off openScale's Health Connect sync so readings aren't written twice.")
+            if (hc.isAvailable()) {
+                OutlinedButton(onClick = { importLauncher.launch(hc.readPermissions) }, enabled = !importing, modifier = Modifier.padding(top = 8.dp)) {
+                    Text(if (importing) "Importing…" else "Import from Health Connect")
+                }
+                Small("Brings in weigh-ins other apps saved there, as yours. Ones already in Timbang are skipped.")
+            }
         }
 
         message?.let { Small(it) }

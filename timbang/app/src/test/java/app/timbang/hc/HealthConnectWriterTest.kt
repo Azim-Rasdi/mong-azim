@@ -9,6 +9,10 @@ import androidx.health.connect.client.records.WeightRecord
 import app.timbang.core.Composition
 import app.timbang.core.HcStatus
 import app.timbang.core.Reading
+import androidx.health.connect.client.records.metadata.Device
+import androidx.health.connect.client.records.metadata.Metadata
+import androidx.health.connect.client.units.Mass
+import androidx.health.connect.client.units.Percentage
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import java.time.Instant
@@ -59,5 +63,22 @@ class HealthConnectWriterTest {
     @Test fun bodyWaterMassFromPercent() {
         val water = recordsFor(full).filterIsInstance<BodyWaterMassRecord>().single()
         assertEquals(45.0, water.mass.inKilograms, 1e-9)
+    }
+
+    @Test fun importSkipsTimbangsOwnRecordsAndMapsTheRest() {
+        val other = Metadata.autoRecorded(Device(type = Device.TYPE_SCALE), "other-app-1", 1L)
+        val mine = recordsFor(bare)
+        val theirs = WeightRecord(t.plusSeconds(3600), null, Mass.kilograms(80.0), other)
+        val fat = BodyFatRecord(t.plusSeconds(3600), null, Percentage(25.0), other)
+        val (weights, extras) = importInput(
+            weights = mine.filterIsInstance<WeightRecord>() + theirs,
+            bodyFat = listOf(fat), bone = emptyList(), water = emptyList(), bmr = emptyList(),
+            defaultOffset = { ZoneOffset.ofHours(8) },
+        )
+        val w = weights.single()
+        assertEquals(80.0, w.kg, 1e-9)
+        assertEquals(t.plusSeconds(3600).toEpochMilli(), w.timeMillis)
+        assertEquals(8 * 3600, w.zoneOffsetSeconds)
+        assertEquals(25.0, extras.bodyFatPct.single().value, 1e-9)
     }
 }

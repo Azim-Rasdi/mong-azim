@@ -35,7 +35,8 @@ data class Person(
     fun ageOn(date: LocalDate): Int? = birthDate?.let { Period.between(it, date).years }
 }
 
-enum class HcStatus { PENDING, WRITTEN, NOT_SENT, FAILED }
+/** [IMPORTED]: read from Health Connect (another app wrote it), so never written back. */
+enum class HcStatus { PENDING, WRITTEN, NOT_SENT, FAILED, IMPORTED }
 
 /** One stored weigh-in. [zoneOffsetSeconds] is the phone's offset when it was taken. */
 data class Reading(

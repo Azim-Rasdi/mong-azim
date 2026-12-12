@@ -1,5 +1,8 @@
 package app.timbang.ui
 
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.Dispatchers
+import androidx.compose.runtime.rememberCoroutineScope
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -143,11 +146,17 @@ private fun MeStep(vm: MainViewModel, onSaved: () -> Unit) {
 private fun HealthStep(onNext: () -> Unit) {
     val context = LocalContext.current
     val hc = remember { Graph.healthConnect(context) }
-    val launcher = rememberLauncherForActivityResult(PermissionController.createRequestPermissionResultContract()) { onNext() }
+    val scope = rememberCoroutineScope()
+    val launcher = rememberLauncherForActivityResult(PermissionController.createRequestPermissionResultContract()) {
+        // Bring in weigh-ins other apps already saved there; it runs on while setup moves on.
+        scope.launch(Dispatchers.IO) { runCatching { hc.importFromOtherApps() } }
+        onNext()
+    }
     Text("Health Connect", fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
-    Text("Write your weight and body composition to Health Connect, where Google Fit and other apps can read it.")
+    Text("Write your weight and body composition to Health Connect, where Google Fit and other apps can read it. " +
+        "Weigh-ins other apps already saved there (openScale, Zepp Life…) are brought into Timbang too.")
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Button(onClick = { launcher.launch(hc.permissions) }, enabled = hc.isAvailable()) { Text("Allow") }
+        Button(onClick = { launcher.launch(hc.permissions + hc.readPermissions) }, enabled = hc.isAvailable()) { Text("Allow") }
         OutlinedButton(onClick = onNext) { Text("Skip") }
     }
     if (!hc.isAvailable()) Small("Health Connect isn't installed; you can allow it later in Settings.")

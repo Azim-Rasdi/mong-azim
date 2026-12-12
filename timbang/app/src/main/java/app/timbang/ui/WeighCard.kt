@@ -115,6 +115,7 @@ fun hcLabel(s: HcStatus) = when (s) {
     HcStatus.WRITTEN -> "Health Connect ✓"
     HcStatus.FAILED -> "Health Connect ⚠ will retry"
     HcStatus.NOT_SENT -> "Kept on phone"
+    HcStatus.IMPORTED -> "From Health Connect"
 }
 
 @Composable
