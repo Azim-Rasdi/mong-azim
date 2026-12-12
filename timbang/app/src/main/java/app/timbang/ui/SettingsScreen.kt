@@ -1,5 +1,17 @@
 package app.timbang.ui
 
+import java.util.Locale
+import java.time.format.DateTimeFormatter
+import java.time.LocalTime
+import app.timbang.reminder.ReminderWorker
+import app.timbang.core.Reminder
+import androidx.compose.runtime.collectAsState
+import androidx.compose.material3.rememberTimePickerState
+import androidx.compose.material3.TimePicker
+import androidx.compose.material3.Switch
+import androidx.compose.material3.ExperimentalMaterial3Api
+import android.os.Build
+import android.Manifest
 import android.content.Intent
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -130,6 +142,8 @@ fun SettingsScreen(state: UiState, vm: MainViewModel) {
             }
         }
 
+        ReminderSection()
+
         AiSection()
 
         Section("Health Connect") {
@@ -173,6 +187,49 @@ fun SettingsScreen(state: UiState, vm: MainViewModel) {
             text = { Text("You'll step on the scale again to register it. Readings are kept.") },
             confirmButton = { TextButton(onClick = { vm.setScaleAddress(null); forgetting = false }) { Text("Forget") } },
             dismissButton = { TextButton(onClick = { forgetting = false }) { Text("Cancel") } },
+        )
+    }
+}
+
+/** The optional daily notification when the owner hasn't weighed in by the chosen time. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun ReminderSection() {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val settings = remember { Graph.repo(context).settings }
+    val on by settings.reminderOn.collectAsState(initial = false)
+    val at by settings.reminderTime.collectAsState(initial = Reminder.DEFAULT_TIME)
+    var picking by remember { mutableStateOf(false) }
+    var note by remember { mutableStateOf<String?>(null) }
+    fun save(enabled: Boolean, time: LocalTime) = scope.launch {
+        settings.setReminder(enabled, time)
+        ReminderWorker.schedule(context.applicationContext)
+    }
+    val notifyPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        note = if (granted) null else "Notifications are off for Timbang: allow them in the phone's settings to get the reminder."
+        save(true, at)
+    }
+    val timeText = at.format(DateTimeFormatter.ofPattern("h:mm a", Locale.ENGLISH))
+    Section("Weigh-in reminder") {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text("Remind me at $timeText if I haven't weighed in", Modifier.weight(1f))
+            Switch(checked = on, onCheckedChange = { checked ->
+                if (checked && Build.VERSION.SDK_INT >= 33) notifyPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+                else save(checked, at)
+            })
+        }
+        TextButton(onClick = { picking = true }) { Text("Change time") }
+        Small("Weighing every morning, before eating, gives the steadiest 7-day average.")
+        note?.let { Small(it) }
+    }
+    if (picking) {
+        val picker = rememberTimePickerState(at.hour, at.minute, is24Hour = false)
+        AlertDialog(
+            onDismissRequest = { picking = false },
+            confirmButton = { TextButton(onClick = { save(on, LocalTime.of(picker.hour, picker.minute)); picking = false }) { Text("OK") } },
+            dismissButton = { TextButton(onClick = { picking = false }) { Text("Cancel") } },
+            text = { TimePicker(picker) },
         )
     }
 }

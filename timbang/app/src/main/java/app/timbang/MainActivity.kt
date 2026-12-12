@@ -1,5 +1,8 @@
 package app.timbang
 
+import kotlinx.coroutines.launch
+import app.timbang.reminder.ReminderWorker
+import androidx.lifecycle.lifecycleScope
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -61,6 +64,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         BackupWorker.scheduleDaily(this)
+        lifecycleScope.launch { ReminderWorker.schedule(applicationContext) }
         setContent { TimbangTheme { App(vm) } }
     }
 

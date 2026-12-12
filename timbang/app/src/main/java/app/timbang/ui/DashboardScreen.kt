@@ -1,5 +1,11 @@
 package app.timbang.ui
 
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.material3.AlertDialog
+import androidx.compose.runtime.LaunchedEffect
+import app.timbang.Graph
+import app.timbang.core.Milestones
+import app.timbang.core.BodyChange
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -62,7 +68,7 @@ fun DashboardScreen(state: UiState, today: LocalDate, vm: MainViewModel) {
         }
         GoalCard(state)
         TrendChart(d.points, d.person?.goal, today)
-        BodyCard(d.latest, d.firstWithComposition, d.person?.goal?.startDate)
+        BodyCard(d.latest, d.firstWithComposition, d.person?.goal?.startDate, d.bodyChange)
         MonthlyTable(d.monthly, d.person?.goal?.startDate)
         BackupLine(state)
         AppFooter()
@@ -119,11 +125,38 @@ private fun GoalCard(state: UiState) {
                 Big(s.neededKgPerWeek?.let { "${kg(it, 2)} kg/week" } ?: "Goal date passed")
             }
         }
+        val d = state.dashboard
+        if (s.pctDone < 1.0) Text(forecastText(d.forecast, goal.goalKg), Modifier.padding(top = 10.dp), fontWeight = FontWeight.Medium)
+        d.milestones?.let { Text(milestoneText(it), Modifier.padding(top = 4.dp), fontSize = 13.sp, color = Teal) }
     }
+    MilestoneCelebration(state.dashboard.person?.id, state.dashboard.milestones)
+}
+
+/** A one-time "well done" when the 7-day average passes a new milestone. */
+@Composable
+private fun MilestoneCelebration(personId: String?, m: Milestones?) {
+    if (personId == null || m == null) return
+    val context = LocalContext.current
+    var show by remember { mutableStateOf<Int?>(null) }
+    LaunchedEffect(personId, m.done) {
+        if (Graph.repo(context).settings.newMilestone(personId, m.done)) show = m.done
+    }
+    val done = show ?: return
+    AlertDialog(
+        onDismissRequest = { show = null },
+        confirmButton = { TextButton(onClick = { show = null }) { Text("Nice!") } },
+        title = { Text("🎉 Milestone $done of ${m.total}") },
+        text = {
+            Text(
+                if (m.nextKg == null) "Goal reached on your 7-day average. Well done!"
+                else "Your 7-day average passed milestone $done. Next one: ${kg(m.nextKg)} kg. Keep going!",
+            )
+        },
+    )
 }
 
 @Composable
-private fun BodyCard(latest: Reading?, first: Reading?, since: LocalDate?) {
+private fun BodyCard(latest: Reading?, first: Reading?, since: LocalDate?, bodyChange: BodyChange?) {
     val c = latest?.composition ?: return
     val fat = c.bodyFatPct ?: return
     val f = first?.composition
@@ -139,6 +172,7 @@ private fun BodyCard(latest: Reading?, first: Reading?, since: LocalDate?) {
         c.musclePct?.let { m ->
             Line("Muscle", "${kg(m)}%", f?.musclePct?.let { "${signed(m - it)}$sinceText" })
         }
+        bodyChange?.let { Text(bodyChangeText(it), Modifier.padding(top = 6.dp), fontSize = 13.sp, fontWeight = FontWeight.Medium) }
         Small("Lean mass (weight minus fat and bone) should hold steady while weight drops: the loss is fat.")
     }
 }

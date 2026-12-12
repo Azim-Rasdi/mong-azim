@@ -1,5 +1,9 @@
 package app.timbang.ui
 
+import app.timbang.core.Progress
+import app.timbang.core.Milestones
+import app.timbang.core.Forecast
+import app.timbang.core.BodyChange
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.timbang.core.DashboardStats
@@ -61,6 +65,9 @@ data class Dashboard(
     val monthly: List<MonthRow> = emptyList(),
     val latest: Reading? = null,
     val firstWithComposition: Reading? = null,
+    val forecast: Forecast? = null,
+    val milestones: Milestones? = null,
+    val bodyChange: BodyChange? = null,
 )
 
 data class UiState(
@@ -133,6 +140,9 @@ class MainViewModel(
                 val start = person.goal?.startDate
                 start == null || Instant.ofEpochMilli(r.timeMillis).atZone(zone).toLocalDate() >= start
             }.minByOrNull { it.timeMillis }?.takeIf { it.composition.bodyFatPct != null },
+            forecast = person.goal?.let { Progress.forecast(points, it, today) },
+            milestones = person.goal?.let { g -> DashboardStats.avg7(points, today)?.let { Progress.milestones(g, it) } },
+            bodyChange = Progress.bodyChange(points, today),
         )
     }
 

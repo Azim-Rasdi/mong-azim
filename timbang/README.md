@@ -9,6 +9,8 @@ step on the scale, and Timbang:
 - writes **the owner's** readings to **Health Connect** (family members' readings stay on the phone),
 - imports the weigh-ins other apps (openScale, Zepp Life, Samsung Health…) already saved in Health Connect, skipping ones it already has,
 - shows a dashboard: 7-day average, weekly rate, goal progress, trend chart, body composition, monthly table,
+- predicts when you'll reach your goal at the current pace, splits the goal into 10 milestones (with a small celebration at each), and says whether the month's loss was fat or lean,
+- can remind you each morning if you haven't weighed in yet,
 - backs everything up once a day to **one file**, `timbang-backup.json`, in a folder you choose (Google Drive works).
 
 No account, no server, no ads. The only thing it fetches from the internet is the public list of Timbang releases on GitHub, to say at the bottom of the screen when a newer version is out. It sends none of your data.
