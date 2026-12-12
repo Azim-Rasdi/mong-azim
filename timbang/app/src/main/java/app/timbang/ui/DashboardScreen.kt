@@ -68,7 +68,7 @@ fun DashboardScreen(state: UiState, today: LocalDate, vm: MainViewModel) {
         }
         GoalCard(state)
         TrendChart(d.points, d.person?.goal, today)
-        BodyCard(d.latest, d.firstWithComposition, d.person?.goal?.startDate, d.bodyChange)
+        BodyCard(d.points, today, d.bodyChange)
         MonthlyTable(d.monthly, d.person?.goal?.startDate)
         BackupLine(state)
         AppFooter()
@@ -153,28 +153,6 @@ private fun MilestoneCelebration(personId: String?, m: Milestones?) {
             )
         },
     )
-}
-
-@Composable
-private fun BodyCard(latest: Reading?, first: Reading?, since: LocalDate?, bodyChange: BodyChange?) {
-    val c = latest?.composition ?: return
-    val fat = c.bodyFatPct ?: return
-    val f = first?.composition
-    val sinceText = since?.let { " since ${shortDate(it)}" } ?: ""
-    Section("Body composition") {
-        Line("Body fat", "${kg(fat)}%", f?.bodyFatPct?.let { "${signed(fat - it)}$sinceText" })
-        Line("Visceral fat", c.visceralFat?.roundToInt()?.toString() ?: "–",
-            f?.visceralFat?.let { v -> c.visceralFat?.let { "${signed(it - v, 0)}$sinceText" } })
-        val leanChange = f?.leanMassKg?.let { l -> c.leanMassKg?.let { it - l } }
-        Line("Lean mass", "${kg(c.leanMassKg)} kg", leanChange?.let {
-            "${signed(it)}" + if (it > -0.5) " · holding ✓" else " · dropping ⚠"
-        })
-        c.musclePct?.let { m ->
-            Line("Muscle", "${kg(m)}%", f?.musclePct?.let { "${signed(m - it)}$sinceText" })
-        }
-        bodyChange?.let { Text(bodyChangeText(it), Modifier.padding(top = 6.dp), fontSize = 13.sp, fontWeight = FontWeight.Medium) }
-        Small("Lean mass (weight minus fat and bone) should hold steady while weight drops: the loss is fat.")
-    }
 }
 
 @Composable
