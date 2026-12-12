@@ -27,6 +27,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.sp
 import app.timbang.core.Reading
 import java.time.LocalDate
@@ -76,8 +77,9 @@ private fun Header(state: UiState, today: LocalDate, vm: MainViewModel) {
             Text("Timbang", fontSize = 22.sp, fontWeight = FontWeight.Bold, color = Teal)
             Text(today.format(DateTimeFormatter.ofPattern("EEE, d MMM yyyy", Locale.ENGLISH)), fontSize = 12.sp, color = Muted)
         }
-        Box {
-            TextButton(onClick = { open = true }) { Text((state.dashboard.person?.name ?: "No one") + " ▾") }
+        AppIcon()
+        Box(Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) {
+            TextButton(onClick = { open = true }) { Text((state.dashboard.person?.name ?: "No one") + " ▾", maxLines = 1, overflow = TextOverflow.Ellipsis) }
             DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
                 state.people.forEach { p ->
                     DropdownMenuItem(text = { Text(p.name) }, onClick = { vm.selectPerson(p.id); open = false })
