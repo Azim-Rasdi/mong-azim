@@ -47,10 +47,4 @@ class CompositionTrendTest {
         assertEquals(emptyList<MetricRow>(), CompositionTrend.rows(DashboardStats.morning(listOf(r(10, 30.0))), today))
     }
 
-    @Test fun seriesGivesTheDailyValueAndItsSevenDayAverage() {
-        val points = DashboardStats.morning(listOf(r(2, 31.0), r(1, null, lean = null), r(0, 29.0)))
-        val s = CompositionTrend.series(points, today.minusDays(5), today, Metric.BODY_FAT)
-        assertEquals(listOf(today.minusDays(2) to 31.0, today to 29.0), s.values)
-        assertEquals(listOf(today.minusDays(2) to 31.0, today to 30.0), s.avg7)
-    }
 }

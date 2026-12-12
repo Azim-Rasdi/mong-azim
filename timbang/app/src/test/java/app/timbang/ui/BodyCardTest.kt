@@ -1,9 +1,7 @@
 package app.timbang.ui
 
 import androidx.compose.ui.test.junit4.createComposeRule
-import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.performClick
 import app.timbang.core.Composition
 import app.timbang.core.DashboardStats
 import app.timbang.core.HcStatus
@@ -28,15 +26,14 @@ class BodyCardTest {
             Composition(null, fat, fat?.let { 60.0 }, null, null, null, null), HcStatus.NOT_SENT)
     }
 
-    @Test fun showsSevenDayAveragesWithWeekAndMonthMovementAndAChart() {
+    @Test fun showsSevenDayAveragesWithWeekAndMonthMovement() {
         val points = DashboardStats.morning((0L..40L).map { r(it, 30.0 + 0.1 * it) })
         compose.setContent { BodyCard(points, today, bodyChange = null) }
         compose.onNodeWithText("7-day avg").assertExists()
         compose.onNodeWithText("30.3%").assertExists()
         compose.onNodeWithText("−0.7").assertExists()
         compose.onNodeWithText("−3.0").assertExists()
-        compose.onAllNodesWithText("Lean mass")[1].performClick()   // the chart chip (the table row comes first)
-        compose.onNodeWithText("━ 7-day avg").assertExists()
+        compose.onNodeWithText("━ 7-day avg").assertDoesNotExist() // no chart in this card
     }
 
     @Test fun saysSoWhenThereIsNoRecentBarefootWeighIn() {

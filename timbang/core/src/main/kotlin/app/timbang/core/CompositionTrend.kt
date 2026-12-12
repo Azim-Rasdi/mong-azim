@@ -14,9 +14,6 @@ enum class Metric(val label: String, val unit: String, val higherIsBetter: Boole
 /** A measure's 7-day average today, and how that average moved since 7 and 30 days ago. */
 data class MetricRow(val metric: Metric, val avg7: Double, val weekChange: Double?, val monthChange: Double?)
 
-/** Daily values of one measure and their 7-day average, for a chart. */
-data class MetricSeries(val values: List<Pair<LocalDate, Double>>, val avg7: List<Pair<LocalDate, Double>>)
-
 /**
  * Body composition from a bathroom scale jumps around from day to day (water, food, foot position), so the
  * dashboard shows 7-day averages, as it does for weight. Weigh-ins without composition (shoes on) are skipped.
@@ -34,11 +31,5 @@ object CompositionTrend {
             avg7(points, today.minusDays(7), m)?.let { now - it },
             avg7(points, today.minusDays(30), m)?.let { now - it },
         )
-    }
-
-    fun series(points: List<DayPoint>, from: LocalDate, today: LocalDate, metric: Metric): MetricSeries {
-        val values = points.filter { it.date in from..today }
-            .mapNotNull { p -> metric.value(p.reading.composition)?.let { p.date to it } }
-        return MetricSeries(values, values.mapNotNull { (d, _) -> avg7(points, d, metric)?.let { d to it } })
     }
 }
