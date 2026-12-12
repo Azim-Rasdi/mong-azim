@@ -159,14 +159,14 @@ fun SettingsScreen(state: UiState, vm: MainViewModel) {
     }
 }
 
-/** Copies the AI prompts (AI_PROMPTS.md) for pasting into Claude, ChatGPT or any AI. */
+/** Copies the AI prompts (AI_PROMPTS.md) for pasting into Claude, ChatGPT, Gemini or any AI. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun AiSection() {
     val clipboard = LocalClipboardManager.current
     var copied by remember { mutableStateOf<String?>(null) }
     Section("AI check-in") {
-        Small("Paste into Claude, ChatGPT or any AI. Setup (once): tests the Google Drive connection, schedules a daily check-in and builds a dashboard where the AI can, then analyses your progress. Daily: the analysis on its own. Without Drive access, attach timbang-backup.json.")
+        Small("Paste into Claude, ChatGPT, Gemini or any AI. Setup (once): tests the Google Drive connection, schedules a daily check-in and builds a dashboard where the AI can, then analyses your progress. Daily: the analysis on its own. Without Drive access, attach timbang-backup.json.")
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 8.dp)) {
             Button(onClick = { clipboard.setText(AnnotatedString(AiPrompts.SETUP)); copied = "Setup prompt copied" }) {
                 Text("Copy setup prompt")

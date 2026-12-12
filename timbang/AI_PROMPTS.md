@@ -1,4 +1,4 @@
-# Using Claude or ChatGPT with your Timbang backup
+# Using Claude, ChatGPT or Gemini with your Timbang backup
 
 Timbang writes one file, `timbang-backup.json`, to the Google Drive folder you chose in setup, and
 replaces it every day. An AI with a **Google Drive connector** can read that file and give you the
@@ -28,6 +28,9 @@ its own, for every day after.
   prompt A in a chat in that project.
 - **ChatGPT**: Settings › Apps & Connectors › Google Drive › Connect, then run prompt A in a new
   chat.
+- **Gemini** (gemini.google.com or the app): Settings › Apps › turn on Google Workspace (Drive),
+  then run prompt A in a new chat. Gemini calls daily tasks "Scheduled actions" and dashboards
+  "Canvas".
 
 Menu names change from time to time; look for "Connectors" or "Apps" in Settings.
 
